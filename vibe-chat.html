@@ -18,7 +18,8 @@
   header label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
   header input,header select,header button{font:inherit;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
   .keyrow{display:flex;gap:6px}
-  #key{width:240px;flex:1;min-width:0} #family{width:190px} #other{width:280px}
+  #key{width:240px;flex:1;min-width:0;text-align:left}
+  #key.shown{width:36rem;max-width:calc(100vw - 190px);font:12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0} #family{width:190px} #other{width:280px}
   header button.icon{width:38px;padding:0;display:grid;place-items:center}
   header button.icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   header button.ok{border-color:#2e9e4f;color:#1e7a3a}
@@ -151,7 +152,8 @@
 <header>
   <label>OpenRouter API key
     <span class="keyrow">
-      <input id="key" type="password" autocomplete="off" placeholder="sk-or-..." spellcheck="false">
+      <input id="key" type="password" dir="ltr" autocomplete="off" placeholder="sk-or-..." spellcheck="false">
+      <button id="showKey" type="button" class="icon" aria-pressed="false"></button>
       <button id="scan" type="button" class="icon" title="Scan the key from a QR code with the camera" aria-label="Scan API key QR code">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
       </button>
@@ -1406,6 +1408,7 @@ async function sendMessage(){
   if(!model){ noteT('needModel'); return; }
   if(sendAtts.some(a=>a.kind==='image') && modalities[model] && !modalities[model].includes('image')){ noteT('noImages'); return; }
   try{ sessionStorage.setItem('or_key',key); }catch{}
+  showKey(false);
 
   history.push({role:'user',text,atts:sendAtts});
   const inEst = est(systemPrompt())+4+history.reduce((n,m)=>n+msgTokens(m),0);
@@ -1482,6 +1485,26 @@ function afterTurnNotes(){
 function setKey(v){ els.key.value=v; try{ sessionStorage.setItem('or_key',v); }catch{} refreshKeyCredit(); }
 function getKey(){ return els.key.value.trim(); }
 els.key.addEventListener('change',()=>{ try{ sessionStorage.setItem('or_key',getKey()); }catch{} refreshKeyCredit(); });
+
+// Show / hide the key so the student can check it. The key is ASCII and always left-to-right, even on a Hebrew page.
+// Shown, the box widens and uses a fixed-width font so a whole key (about 73 characters) is visible; it hides itself again
+// after a short time and when a message is sent, because the screen may be projected.
+const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="4" y1="3" x2="20" y2="21"/></svg>';   // crossed-out eye: key is hidden
+const EYE_ON  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';                                                           // open eye: key is visible
+let keyRevealMs = 20000, keyTimer = null;
+function showKey(on){
+  clearTimeout(keyTimer);
+  els.key.type = on ? 'text' : 'password';
+  els.key.classList.toggle('shown', on);
+  const b=$('showKey');
+  b.innerHTML = on ? EYE_ON : EYE_OFF;
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Hide API key' : 'Show API key');
+  b.title = on ? 'Hide the key' : 'Show the key so you can check it (it hides again after '+Math.round(keyRevealMs/1000)+' seconds)';
+  if(on) keyTimer = setTimeout(()=>showKey(false), keyRevealMs);
+}
+$('showKey').onclick=()=>showKey(els.key.type==='password');
+showKey(false);
 
 // GET /api/v1/key only checks the key: it uses no tokens and costs nothing. A failure is reported in the chat.
 async function testKey(){
