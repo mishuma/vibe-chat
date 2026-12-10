@@ -16,6 +16,7 @@ const reply=s=>s==='sk-or-v1-maya'?{data:{label:'sk-or-v1-may...aya',limit:5,lim
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',pretendToBeVisual:true,
   beforeParse(w){
     w.localStorage.setItem('cb_mgmt','sk-or-v1-old-management-key');
+    w.localStorage.setItem('cb_unticked','["Maya Cohen"]'); w.localStorage.setItem('cb_last','Maya Cohen'); // saved by name by an older version
     w.localStorage.setItem('cb_dwell','15'); w.localStorage.setItem('cb_include_all','1'); // saved by the old cycling
     w.addEventListener('error',e=>errs.push(e.message));
     w.fetch=async(url,opts)=>{ url=String(url); const auth=opts&&opts.headers&&opts.headers.Authorization; calls.push({url,auth});
@@ -39,6 +40,9 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   ok(!$('setup').hidden && $('board').hidden,'starts on setup screen');
   ok(w.localStorage.getItem('cb_mgmt')===null,'a management key saved by an older version is deleted');
   ok(!w.document.getElementById('mgmt'),'no management key box');
+  ok(w.localStorage.getItem('cb_unticked')===null && w.localStorage.getItem('cb_last')===null,'student names saved by an older version are deleted');
+  ok($('showNames').checked===false && ev('showNames')===false && $('showNames').getAttribute('autocomplete')==='off','Show student names starts unticked');
+  ok($('backBtn').textContent==='Settings','board button back to the key list is called Settings');
   ok(w.localStorage.getItem('cb_dwell')===null && w.localStorage.getItem('cb_include_all')===null,'choices saved by the old cycling are deleted');
   ok(['cycleBtn','dwellSel','includeAll','allBtn','pauseBtn'].every(id=>!$(id)),'no cycling controls');
 
@@ -47,7 +51,9 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   const parsed=parse(CSV);
   ok(parsed.length===4 && parsed[0].name==='Maya Cohen' && parsed[0].secret==='sk-or-v1-maya','CSV: name from the Student column, key from the sk- column');
   ok(parsed[1].name==='Tan, Omar','CSV: quoted name with a comma');
-  ok(parse('index,key_name,secret_key\n1,Period 3,sk-or-v1-x')[0].name==='Period 3','CSV without a Student column: name from key_name');
+  const kn=parse('index,key_name,secret_key\n1,Period 3,sk-or-v1-x')[0];
+  ok(kn.keyName==='Period 3' && kn.name==='','CSV without a Student column: key_name is read as the key name, not a student name');
+  ok(parsed[0].keyName==='Student 1' && parsed[0].name==='Maya Cohen','CSV: key_name and Student read separately');
   ok(parse('1,Maya,sk-or-v1-x\n2,Omar,sk-or-v1-y')[1].name==='Omar','CSV without a header row still works');
   const bom=parse('﻿index,Student,secret_key\n1,Maya,sk-or-v1-x\n2,Blank row,\n');
   ok(bom.length===1 && bom[0].name==='Maya','byte-order mark ignored; rows without a key skipped');
@@ -63,7 +69,6 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   // every key refused
   mode='401'; await paste(CSV);
   ok(/did not accept any of the keys \(User not found\.\)/.test($('setupMsg').textContent) && $('pick').hidden,'all keys refused: explained, no list');
-  ok(/management key does not work/.test($('setupMsg').textContent),'refusal message mentions management keys');
   ok(w.localStorage.getItem('cb_keys')===null,'keys not saved when Remember unticked');
 
   // network down
@@ -73,11 +78,29 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   // good CSV -> list
   mode='ok'; const n0=calls.length; await paste(CSV);
   const keyCalls=calls.slice(n0);
+
+  // Privacy: by default only key_name is shown, never a student name
+  const listText=()=>$('keyList').textContent;
+  ok(/Student 1/.test(listText()) && !/Maya|Omar|No Limit|Gone/.test(listText()) && !/Maya|Omar/.test($('setup').textContent+$('board').textContent),'key list shows key_name, no student names anywhere on the page');
+  ok(/The last one is “Student 4”/.test($('setupMsg').textContent),'load message names the last key by key_name');
+  row('Student 1').click();
+  ok($('keyName').textContent==='Student 1' && w.localStorage.getItem('cb_last_key')==='Student 1','board shows key_name; last used saved by key name');
+  ev('stopBoard()'); await sleep(10);
+  $('showNames').click();
+  ok(ev('showNames')===true && /Maya Cohen/.test(listText()),'ticking Show student names shows the names');
+  ok(![...Array(w.localStorage.length).keys()].some(i=>/Maya|showNames|show_names/i.test(w.localStorage.key(i)+w.localStorage.getItem(w.localStorage.key(i)))),'Show student names is never saved, and no name is stored');
+  $('showNames').click();
+  ok(!/Maya/.test(listText()),'unticking hides the names again');
+  w.dispatchEvent(Object.assign(new w.Event('pageshow'),{persisted:false}));
+  $('showNames').click();
+  const ps=new w.Event('pageshow'); Object.defineProperty(ps,'persisted',{value:true}); w.dispatchEvent(ps);
+  ok(!$('showNames').checked && !/Maya/.test(listText()),'returning to the page from the back/forward cache hides the names');
+  $('showNames').click();   // the checks below use student names
   ok(keyCalls.length===4 && keyCalls.every(c=>/\/api\/v1\/key$/.test(c.url)) && keyCalls[0].auth==='Bearer sk-or-v1-maya','each key checked with GET /key, sent as its own bearer token');
   ok($('keyList').querySelectorAll('li').length===4 && /limit \$5\.0000/.test(row('Maya Cohen').textContent),'keys listed with spend and limit');
   ok(/spent \$0\.3000/.test(row('Tan, Omar').textContent),'usage worked out from the limit when OpenRouter leaves it out');
   ok(row('Gone').classList.contains('off') && /not accepted: User not found/.test(row('Gone').textContent),'refused key greyed out with the reason');
-  ok(/4 keys loaded\. The last one is “Gone”\. 1 could not be checked/.test($('setupMsg').textContent),'load message counts keys, names the last, reports failures');
+  ok(/4 keys loaded\. The last one is “Student 4”\. 1 could not be checked/.test($('setupMsg').textContent),'load message counts keys, names the last, reports failures');
   ok($('keysBox').value==='' && !w.document.body.textContent.includes('sk-or-v1-maya'),'keys taken off the screen and never shown');
 
   // clicking a refused key does nothing
@@ -90,7 +113,7 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   ok($('heroLabel').textContent==='Money left on this key' && $('heroValue').textContent==='$4.9000','hero shows remaining balance');
   ok($('bar').style.width==='98%','bar shows fraction remaining');
   ok($('tClass').textContent==='$0.0000','class spend starts at zero');
-  ok(w.localStorage.getItem('cb_last')==='Maya Cohen','selected key remembered by name');
+  ok(w.localStorage.getItem('cb_last_key')==='Student 1','selected key remembered by key name');
 
   // spend happens
   const n1=calls.length; usage['sk-or-v1-maya']=0.1031; await ev('poll()');
@@ -224,7 +247,7 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   const boxOf=name=>row(name).querySelector('input[type=checkbox]');
   ok(boxOf('Maya Cohen').checked && boxOf('No Limit').checked && boxOf('Gone').disabled,'tick boxes: ticked by default, refused key disabled');
   boxOf('No Limit').click();
-  ok($('board').hidden && w.localStorage.getItem('cb_unticked')==='["No Limit"]','unticking a student does not open the board and is remembered by name');
+  ok($('board').hidden && w.localStorage.getItem('cb_unticked_keys')==='["Student 3"]','unticking a student does not open the board and is remembered by key name');
 
   // Class chart in % of limit (every ticked key has a limit). Maya 0.2631 of 5, Omar 0.37 of 1.
   $('chartBtn').click();
@@ -261,7 +284,7 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   // A key with no limit: % view says so, legend explains blue, total shows spend
   ev('stopBoard()'); await sleep(20);
   $('tickAllBtn').click();
-  ok(w.localStorage.getItem('cb_unticked')===null && boxOf('No Limit').checked,'Tick all ticks every student');
+  ok(w.localStorage.getItem('cb_unticked_keys')===null && boxOf('No Limit').checked,'Tick all ticks every student');
   $('chartBtn').click();
   ok(cells('.cVal span:first-child')[2].textContent==='$2.0000','chart opens in the unit used last');
   $('unitBtn').click();

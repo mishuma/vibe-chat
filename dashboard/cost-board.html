@@ -180,6 +180,8 @@
 
   <div id="pick" hidden>
     <label data-t="pickLabel"></label>
+    <!-- Privacy: never pre-ticked, never saved, and reset whenever the page is shown. -->
+    <label class="check"><input id="showNames" type="checkbox" autocomplete="off"> <span data-t="showNames"></span></label>
     <div class="tickRow">
       <button id="tickAllBtn" data-t="tickAll"></button>
       <button id="tickNoneBtn" data-t="tickNone"></button>
@@ -202,14 +204,11 @@
   <!-- Instructor notes stay in English in every UI language. -->
   <details lang="en" dir="ltr">
     <summary>For instructors: how this works</summary>
-    <p>Load a CSV with a header row and one row per student, for example <code>index,Team,Student,key_name,secret_key</code>, or paste a single key. The name shown on the board comes from the "Student" column (or, if there is none, a column with "name" in its header). The key is the cell that starts with <code>sk-</code>. Names may contain commas if they are in quotes. The team comes from a column headed "Team" or "Group"; if there is none, column B is used when it holds only numbers. A team number such as <code>3</code> is shown as "Team 3"; a team name is shown as written. The Team column is optional.</p>
-    <p>The page checks each key with <code>GET https://openrouter.ai/api/v1/key</code>, the same free check the vibe-chat app makes, and shows the key's <code>usage</code> (dollars spent, all time) and <code>limit_remaining</code> (dollars left, if the key has a credit limit). The check uses no tokens and never changes a key. Keys stay in this browser tab and are never shown on screen. The paste box shows dots instead of the text in Chrome, Edge and Safari, but not in Firefox, so paste before you turn on the projector. Keys are saved on this computer only if you tick "Remember". "This class" counts from the moment the board opened. Each jump in spending is usually one AI request, but if several requests land between checks they show as one jump. OpenRouter can take a few seconds to record a request's cost.</p>
-    <p>Why not a management key? OpenRouter refuses management keys sent from a web page, because a management key can create and delete every key in the account. So the board reads each student key instead. Keep the CSV somewhere safe, outside any shared folder: OpenRouter shows a key's full secret only once, when the key is created.</p>
-    <p>OpenRouter bills in US dollars. In shekels, the board converts with the rate shown at the bottom of the screen: the European Central Bank rate from frankfurter.dev, fetched when you choose shekels or click "Get today's rate", or a rate you type in yourself. The Hebrew interface turns the layout right-to-left; these notes stay in English.</p>
-    <p>The tick boxes in the key list choose which students the class chart includes (for example, untick a spare key). The choice is remembered by name on this computer. "Show class chart" puts every ticked student on one screen: the cohort's total spending (all time), what it has spent this class, and the last AI request on the left; one bar per student on the right. Beside each name, in parentheses, is that key's budget (its credit limit); a team's budget is its keys' limits added up, or "no limit" if any key has none. With many rows the chart scrolls; the scroll bar appears only when needed. Each bar shows either the share of that key's credit limit used or the amount spent; press <b>P</b> or the button at the bottom to switch. Bar color is the share of the limit used, from green (little used) to red (limit reached), the same scale students see on their spend bar in vibe-chat; blue means the key has no limit. The value beside each bar always gives the number, so the colors are never the only way to read it. When a student's key spends, the amount appears briefly next to their bar.</p>
-    <p>Teams: if the CSV has a team column, press <b>G</b> or "Show teams" to show one bar per team instead of one per student. A team's bar adds up its ticked students. In "% of limit" it shows the share of the team's combined limits used, which needs every member's key to have a limit; otherwise the team shows its amount. A team with no ticked student is left off. Click a team's name (or its ▸ arrow) to show or hide its students under it.</p>
-    <p>To show one student in large type, with "At this pace" (spending per hour), click their name in the key list. Keys OpenRouter did not accept (deleted, disabled or mistyped) are greyed out and left out. Every ticked key is checked each time (one request per key). With a large class, choose a longer check interval if OpenRouter reports too many requests.</p>
-    <p>Keyboard on the board: <b>F</b> full screen, <b>P</b> percent/amount on the class chart, <b>G</b> students/teams on the class chart, <b>T</b> light/dark, <b>L</b> switches between English with dollars and Hebrew with shekels (the class count keeps running), <b>Esc</b> or <b>K</b> back to key list. The keys work with a Hebrew keyboard layout too.</p>
+    <p>Load a CSV with a header row and one row per student, for example <code>index,Team,Student,key_name,secret_key</code>, or paste a single key. The key is the cell that starts with <code>sk-</code>. The Team column is optional; without a "Team" header, column B is used if it holds only numbers.</p>
+    <p>Privacy: the page shows each key's <code>key_name</code> (for example "Student 4"), not the student's name, unless you tick "Show student names". That box starts unticked every time the page opens and is never saved. Keys themselves are never shown. "Remember" saves the whole CSV, names and keys included, on this computer, so leave it unticked on shared computers.</p>
+    <p>The class chart shows the ticked keys (the choice is remembered on this computer by key name). On the left: the cohort's total spent, what it has spent this class, and the last AI request. On the right: one bar per key, with its budget (credit limit) in parentheses. Bar color is the share of the limit used, green to red; blue means no limit. Click one key in the list instead to show it alone in large type, with "At this pace" (spending per hour).</p>
+    <p>Spending comes from OpenRouter (<code>GET /api/v1/key</code>, free, uses no tokens) and can take a few seconds to appear. "This class" counts from when the board opened. Every ticked key is checked at each interval; with a large class, choose a longer interval if OpenRouter reports too many requests. Shekels use the European Central Bank rate from frankfurter.dev, or a rate you type.</p>
+    <p>Keyboard on the board: <b>F</b> full screen, <b>P</b> percent/amount, <b>G</b> students/teams (click a team's ▸ to list its keys), <b>T</b> light/dark, <b>L</b> English with dollars or Hebrew with shekels, <b>Esc</b> or <b>K</b> back to Settings.</p>
   </details>
 </section>
 
@@ -278,13 +277,18 @@ let entries = [], keysText = '', loadSeq = 0, pollTimer = null, pollSeconds = 5;
 // Board state while the board is showing: {mode:'single'|'chart', track, startTime, okTime}
 // track[id] = {entry, startUsage, lastUsage, lastChange, lastChangeTime, lastKey}
 let state = null;
-// untickedNames: students left out of the chart, remembered by name (loaded in init).
+// untickedNames: keys left out of the chart, remembered by key name (idOf), never by student name.
+// showNames: show the Student column instead of key_name. Always starts false and is never saved.
+let showNames = false;
 // chartUnit: 'pct' (share of limit used) or 'amt' (amount spent).
 // chartGroup: 'student' (one bar per student) or 'team' (one bar per team). openTeams: teams shown expanded.
 // chartDom: the chart's rows, built by buildChart.
 let untickedNames = new Set(), chartUnit = 'pct', chartGroup = 'student', openTeams = new Set(), chartDom = null;
 const firstTrack = () => Object.values(state.track)[0];
-const nameOf = e => e.name || t('keyNo', {n:e.index});
+// The label shown for a key: its key_name, or the student's name only after "Show student names" is ticked.
+const nameOf = e => (showNames && e.name) || e.keyName || t('keyNo', {n:e.index});
+// What the page saves about a key (tick choices, last used): never the student's name.
+const idOf = e => e.keyName || '#' + e.index;
 // A team number is shown as "Team 3"; a team name as written.
 const teamOf = e => !e.team ? t('noTeam') : /^\d+$/.test(e.team) ? t('teamNo', {n:e.team}) : e.team;
 const hasTeams = list => list.some(e => e.team);
@@ -331,6 +335,7 @@ const STR = {
     fileFail: 'Could not read that file.',
     pickLabel: '2. Tick the students to include, then show the class chart. Or click one student to show only them.',
     tickAll: 'Tick all', tickNone: 'Untick all',
+    showNames: 'Show student names (otherwise each key’s key_name is shown)',
     noneTicked: 'Tick at least one student first.',
     chartBoxTitle: 'Class chart: every ticked student on one screen',
     chartHint: 'The cohort’s total on the left, one bar per student on the right. If the CSV has a Team column, the board can show one bar per team instead.',
@@ -357,7 +362,7 @@ const STR = {
     loading: v => 'Checking ' + v.n + (v.n === 1 ? ' key' : ' keys') + ' with OpenRouter…',
     loaded: v => (v.n === 1 ? '1 key loaded' : v.n + ' keys loaded') + '. The last one is “' + v.last + '”.',
     someFailed: v => ' ' + v.n + ' could not be checked: they are greyed out and left out.',
-    noneAccepted: v => 'OpenRouter did not accept any of the keys (' + v.msg + '). Use the students’ API keys (sk-or-v1-…). A management key does not work here.',
+    noneAccepted: v => 'OpenRouter did not accept any of the keys (' + v.msg + '). Use the students’ API keys (sk-or-v1-…). ',
     keyNo: v => 'Key ' + v.n,
     notAccepted: v => 'not accepted: ' + v.msg,
     noReply: 'no answer from OpenRouter',
@@ -381,7 +386,7 @@ const STR = {
     perHour: 'per hour if the class keeps going like this',
     perHourWait: 'per hour (shows after the first minute of use)',
     rateNote: v => '1 US dollar = ' + v.rate + ' shekels · ' + (v.manual ? 'rate set by hand' : 'European Central Bank rate, ' + v.date),
-    themeBtn: 'Light / dark', fsBtn: 'Full screen', backBtn: 'Change key',
+    themeBtn: 'Light / dark', fsBtn: 'Full screen', backBtn: 'Settings',
     langBtn: 'עברית · ₪', // names the language and currency the button switches to
     noRate: 'No exchange rate yet, so amounts are in US dollars',
     nothing: 'nothing yet',
@@ -410,6 +415,7 @@ const STR = {
     fileBtn: 'טעינת קובץ CSV…',
     fileFail: 'לא הצלחנו לקרוא את הקובץ.',
     pickLabel: '2. סמנו את התלמידים שייכללו, ואז הציגו את תרשים הכיתה. או לחצו על תלמיד אחד כדי להציג רק אותו.',
+    showNames: 'להציג את שמות התלמידים (אחרת מוצג ה-key_name של כל מפתח)',
     tickAll: 'לסמן הכול', tickNone: 'לבטל את כל הסימונים',
     noneTicked: 'סמנו קודם לפחות תלמיד אחד.',
     chartBoxTitle: 'תרשים הכיתה: כל התלמידים המסומנים במסך אחד',
@@ -437,7 +443,7 @@ const STR = {
     loading: v => (v.n === 1 ? 'בודקים מפתח אחד' : 'בודקים ' + v.n + ' מפתחות') + ' מול OpenRouter…',
     loaded: v => (v.n === 1 ? 'נטען מפתח אחד' : 'נטענו ' + v.n + ' מפתחות') + '. האחרון: "' + v.last + '".',
     someFailed: v => ' ' + v.n + ' לא נבדקו בהצלחה: הם מוצגים באפור ולא נכללים.',
-    noneAccepted: v => 'OpenRouter לא קיבל אף אחד מהמפתחות (' + v.msg + '). השתמשו במפתחות ה-API של התלמידים (sk-or-v1-…). מפתח ניהול לא עובד כאן.',
+    noneAccepted: v => 'OpenRouter לא קיבל אף אחד מהמפתחות (' + v.msg + '). השתמשו במפתחות ה-API של התלמידים (sk-or-v1-…).',
     keyNo: v => 'מפתח ' + v.n,
     notAccepted: v => 'לא התקבל: ' + v.msg,
     noReply: 'אין תשובה מ-OpenRouter',
@@ -461,7 +467,7 @@ const STR = {
     perHour: 'לשעה, אם הכיתה תמשיך ככה',
     perHourWait: 'לשעה (יוצג אחרי הדקה הראשונה)',
     rateNote: v => 'דולר אחד = ' + v.rate + ' ₪ · ' + (v.manual ? 'שער שהוקלד ידנית' : 'שער הבנק המרכזי האירופי, ' + v.date),
-    themeBtn: 'בהיר / כהה', fsBtn: 'מסך מלא', backBtn: 'החלפת מפתח',
+    themeBtn: 'בהיר / כהה', fsBtn: 'מסך מלא', backBtn: 'הגדרות',
     langBtn: 'English · $',
     noRate: 'אין עדיין שער חליפין, ולכן הסכומים מוצגים בדולרים',
     nothing: 'עדיין כלום',
@@ -509,7 +515,8 @@ function clock(d){ return d.toLocaleTimeString(locale(), {hour:'numeric',minute:
 // One row per student, with a header row, for example:
 //   index,Student,key_name,secret_key
 //   1,Maya Cohen,Student 1,sk-or-v1-…
-// The key is the cell that starts with "sk-". The name comes from the "Student" column, or else a column
+// The key is the cell that starts with "sk-". keyName comes from the "key_name" (or "label") column and is
+// what the page shows by default. The student's name comes from the "Student" column, or else another column
 // with "name" in its header; with no header row, from the first cell that is not a number or a key.
 // The team (optional) comes from a "Team" or "Group" column, or else column B if it holds only numbers.
 const KEY_PREFIX = /^sk-/;
@@ -536,7 +543,7 @@ function teamColumn(head, body){
   const isB = body.length && body.every(r => /^\d+$/.test(r[1] || '') && !KEY_PREFIX.test(r[1]));
   return head.length > 1 && isB && !/student|name|key/.test(head[1]) ? 1 : -1;
 }
-// Returns [{index, name, team, secret}] for every row that has a key; other rows are skipped.
+// Returns [{index, name, keyName, team, secret}] for every row that has a key; other rows are skipped.
 function parseKeyList(text){
   const rows = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()).map(splitRow);
   if(!rows.length) return [];
@@ -544,14 +551,17 @@ function parseKeyList(text){
   const head = hasHeader ? rows[0].map(h => h.toLowerCase()) : [];
   const body = hasHeader ? rows.slice(1) : rows;
   const teamCol = hasHeader ? teamColumn(head, body) : -1;
-  const studentCol = head.findIndex((h, i) => i !== teamCol && h.includes('student'));
-  const nameCol = studentCol >= 0 ? studentCol : head.findIndex((h, i) => i !== teamCol && h.includes('name'));
+  const keyNameCol = head.findIndex((h, i) => i !== teamCol && /^(key[\s_-]*name|label)$/.test(h));
+  const other = i => i !== teamCol && i !== keyNameCol;
+  const studentCol = head.findIndex((h, i) => other(i) && h.includes('student'));
+  const nameCol = studentCol >= 0 ? studentCol : head.findIndex((h, i) => other(i) && h.includes('name'));
   const nameIn = (r, keyCol) => nameCol >= 0 && nameCol !== keyCol ? (r[nameCol] || '')
     : hasHeader ? '' : (r.find(c => c && !/^\d+$/.test(c) && !KEY_PREFIX.test(c)) || '');
   return body
     .map(r => ({r, keyCol: r.findIndex(c => KEY_PREFIX.test(c))}))
     .filter(x => x.keyCol >= 0)
     .map(({r, keyCol}, n) => ({index:String(n + 1), name:nameIn(r, keyCol),
+                              keyName: keyNameCol >= 0 && keyNameCol !== keyCol ? (r[keyNameCol] || '') : '',
                               team: teamCol >= 0 && teamCol !== keyCol ? (r[teamCol] || '') : '', secret:r[keyCol]}));
 }
 
@@ -640,17 +650,17 @@ function refreshAmounts(){
 // ---- setup screen ----
 function setMsg(text, isErr){ const m=$('setupMsg'); m.textContent=text||''; m.className=isErr?'err':''; }
 const accepted = () => entries.filter(e => e.info);
-const isTicked = e => !untickedNames.has(nameOf(e));
+const isTicked = e => !untickedNames.has(idOf(e));
 const shownKeys = () => accepted().filter(isTicked);
 function setTicked(names, on){
   const next = new Set(untickedNames);
   names.forEach(n => { if(on) next.delete(n); else next.add(n); });
   untickedNames = next;
-  store.set('cb_unticked', next.size ? JSON.stringify([...next]) : null);
+  store.set('cb_unticked_keys', next.size ? JSON.stringify([...next]) : null);
 }
-function tickAll(on){ setTicked(accepted().map(nameOf), on); renderKeyList(); }
+function tickAll(on){ setTicked(accepted().map(idOf), on); renderKeyList(); }
 function readUnticked(){
-  try{ const a = JSON.parse(store.get('cb_unticked') || '[]'); return new Set(Array.isArray(a) ? a.map(String) : []); }
+  try{ const a = JSON.parse(store.get('cb_unticked_keys') || '[]'); return new Set(Array.isArray(a) ? a.map(String) : []); }
   catch{ return new Set(); }
 }
 
@@ -696,7 +706,7 @@ async function refreshList(){
 
 function renderKeyList(){
   const ul = $('keyList'); ul.textContent = '';
-  const lastName = store.get('cb_last');
+  const lastId = store.get('cb_last_key');
   entries.forEach(e => {
     const li = document.createElement('li');
     li.dataset.id = e.id;
@@ -705,9 +715,9 @@ function renderKeyList(){
     box.checked = !!e.info && isTicked(e); box.disabled = !e.info;
     box.setAttribute('aria-label', nameOf(e));
     box.onclick = ev => ev.stopPropagation();   // ticking must not open the board
-    box.onchange = () => setTicked([nameOf(e)], box.checked);
+    box.onchange = () => setTicked([idOf(e)], box.checked);
     const name = document.createElement('span');
-    name.textContent = nameOf(e) + (e.info && nameOf(e) === lastName ? t('lastUsed') : '');
+    name.textContent = nameOf(e) + (e.info && idOf(e) === lastId ? t('lastUsed') : '');
     pickBox.append(box, name);
     if(e.team) pickBox.append(el('span', 'team', '· ' + teamOf(e)));
     const meta = document.createElement('span'); meta.className = 'meta';
@@ -748,7 +758,7 @@ function startBoard(mode, list){
   if(currency === 'ILS' && !(ilsPerUsd > 0)){ setMsg(t('needRate'), true); return; }
   pollSeconds = parseInt($('pollSel').value, 10) || 5;
   store.set('cb_poll', String(pollSeconds));
-  if(mode === 'single') store.set('cb_last', nameOf(list[0]));
+  if(mode === 'single') store.set('cb_last_key', idOf(list[0]));
   const now = Date.now(), track = {};
   list.forEach(e => {
     track[e.id] = {entry:e, startUsage:e.info.usage, lastUsage:e.info.usage,
@@ -959,7 +969,7 @@ function alignAxis(){
 window.addEventListener('resize', () => { if(state && state.mode === 'chart') alignAxis(); });
 function renderChart(){
   const items = chartItems(), isPct = chartUnit === 'pct', isTeam = chartGroup === 'team';
-  const sig = [lang, ...items.map(i => i.key)].join('|');
+  const sig = [lang, showNames, ...items.map(i => i.key)].join('|');
   if(!chartDom || chartDom.sig !== sig) buildChart(items, sig);
   const scale = isPct ? 1 : niceMax(Math.max(...items.map(i => i.tr.lastUsage)));
   items.forEach(item => {
@@ -1098,6 +1108,14 @@ $('groupBtn').onclick = toggleGroup;
 $('chartBtn').onclick = startChart;
 $('unitBtn').onclick = toggleUnit;
 $('tickAllBtn').onclick = () => tickAll(true);
+function setShowNames(on){
+  showNames = on;
+  $('showNames').checked = on;
+  if(!$('pick').hidden) renderKeyList();
+}
+$('showNames').onchange = () => setShowNames($('showNames').checked);
+// A page restored from the back/forward cache keeps its state: hide the names again.
+window.addEventListener('pageshow', ev => { if(ev.persisted) setShowNames(false); });
 $('tickNoneBtn').onclick = () => tickAll(false);
 // Match physical keys (e.code) so shortcuts also work with a Hebrew keyboard layout.
 document.addEventListener('keydown', e => {
@@ -1115,7 +1133,9 @@ document.addEventListener('keydown', e => {
 (function init(){
   // Earlier versions could save a management key; it no longer works here, so delete it.
   // Cycling was removed too; drop its saved choices.
-  ['cb_mgmt', 'cb_hash', 'cb_cycle_ws', 'cb_dwell', 'cb_include_all'].forEach(k => store.set(k, null));
+  // Tick choices and "last used" were once saved by student name; they are now saved by key name.
+  ['cb_mgmt', 'cb_hash', 'cb_cycle_ws', 'cb_dwell', 'cb_include_all', 'cb_unticked', 'cb_last'].forEach(k => store.set(k, null));
+  setShowNames(false);   // names stay hidden until the teacher ticks the box
   document.documentElement.dataset.theme = store.get('cb_theme') === 'dark' ? 'dark' : 'light';
   lang = store.get('cb_lang') === 'he' ? 'he' : 'en';
   $('langSel').value = lang;
