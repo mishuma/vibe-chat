@@ -230,7 +230,11 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   $('chartBtn').click();
   ok(!$('board').hidden && !$('chartView').hidden && $('heroBox').hidden && $('tilesBox').hidden && !$('unitBtn').hidden,'class chart replaces the single-key view');
   const cells=sel=>[...w.document.querySelectorAll(sel)];
-  ok(cells('.cName').map(n=>n.textContent).join('|')==='Maya Cohen|Tan, Omar' && $('posLine').textContent==='2 students','chart: one row per ticked student, in CSV order');
+  ok(cells('.cLabel').map(n=>n.textContent).join('|')==='Maya Cohen|Tan, Omar' && $('posLine').textContent==='2 students','chart: one row per ticked student, in CSV order');
+  ok(cells('.cBudget').map(n=>n.textContent).join('|')==='($5.00)|($1.00)','chart: each student\'s budget (credit limit) in parentheses beside the name');
+  const css=w.document.querySelector('style').textContent;
+  ok(/#chartRows\{[^}]*overflow-y:auto/.test(css) && $('chartAxis').querySelectorAll('.cTick').length===5 && !$('chartRows').querySelector('.cAxis'),'rows scroll only when needed (overflow auto); the axis sits outside the scrolling rows');
+  ok(ev('ROW_MIN')==='max(40px, 5vh)','rows stop shrinking at a readable height');
   ok(cells('.cVal span:first-child').map(n=>n.textContent).join('|')==='5%|37%' && $('cAxisTitle').textContent==='Share of each student’s limit used','chart: % of limit by default when every key has a limit');
   ok(cells('.cBar').map(b=>b.style.width).join('|')==='5.3%|37%','chart: bar length is the share of the limit used');
   ok(cells('.cTick').map(n=>n.textContent).join('|')==='0%|25%|50%|75%|100%','chart: axis from 0% to 100%');
@@ -290,7 +294,10 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   $('chartBtn').click();
   ok(!$('groupBtn').hidden && $('groupBtn').textContent==='Show teams' && ev('chartGroup')==='student','chart: Show teams button when the CSV has teams');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ע',code:'KeyG'}));
-  ok(cells('.cName').map(n=>n.textContent).join('|')==='▸Team 1|▸Team 2' && $('posLine').textContent==='2 teams · 3 students','G: one row per team in team order; a team with no member is left off');
+  ok(cells('.cLabel').map(n=>n.textContent).join('|')==='Team 1|Team 2' && $('posLine').textContent==='2 teams · 3 students','G: one row per team in team order; a team with no member is left off');
+  ok(cells('.cBudget').map(n=>n.textContent).join('|')==='($1.00)|(no limit)','team budget: its keys\' limits added up, or "no limit" if any key has none');
+  const two=ev('[5,1].map(l=>({entry:{name:"x"},startUsage:0,lastUsage:0,lastKey:{usage:0,limit:l,limit_remaining:l}}))');
+  ok(ev('budgetText')(ev('sumTracker')(two))==='($6.00)','team budget: limits added up when every key has one');
   ok(cells('.cVal span:first-child').map(n=>n.textContent).join('|')==='42%|$2.2631' && $('cAxisTitle').textContent==='Share of each team’s limits used','teams: % of the team\'s limits, or the amount when not every key has a limit');
   ok(w.localStorage.getItem('cb_chart_group')==='team' && $('groupBtn').textContent==='Show students','grouping remembered; button switches back');
   ok(cells('.cToggle').every(b=>b.getAttribute('aria-expanded')==='false'),'teams start closed');
@@ -298,7 +305,7 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   // The disclosure triangle opens a team to show its students under it
   const toggleOf=team=>cells('.cToggle').find(b=>b.dataset.team===team);
   toggleOf('2').click();
-  ok(cells('.cName').map(n=>n.textContent).join('|')==='▸Team 1|▸Team 2|Maya Cohen|No Limit' && cells('.cName.member').length===2,'opening a team lists its students under it');
+  ok(cells('.cLabel').map(n=>n.textContent).join('|')==='Team 1|Team 2|Maya Cohen|No Limit' && cells('.cName.member').length===2,'opening a team lists its students under it');
   ok(toggleOf('2').getAttribute('aria-expanded')==='true' && w.document.activeElement===toggleOf('2'),'open team marked expanded; keyboard focus stays on it');
   usage['sk-or-v1-maya']=0.3131; await ev('poll()');
   const tpl=cells('.cPlus').map(n=>n.textContent);
@@ -306,7 +313,10 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'פ',code:'KeyP'}));
   ok(cells('.cVal span:first-child').map(n=>n.textContent).join('|')==='$0.4200|$2.3131|$0.3131|$2.0000' && $('cAxisTitle').textContent==='Amount each team has spent','teams in amounts');
   change('langSel','he');
-  ok(cells('.cName').map(n=>n.textContent)[1]==='▸צוות 2' && /צוותים/.test($('posLine').textContent),'teams in Hebrew');
+  ok(cells('.cLabel').map(n=>n.textContent)[1]==='צוות 2' && /צוותים/.test($('posLine').textContent),'teams in Hebrew');
+  change('curSel','ILS'); await sleep(10);
+  ok(/₪/.test(cells('.cBudget')[0].textContent),'budget follows the currency');
+  change('curSel','USD');
   change('langSel','en');
   toggleOf('2').click();
   ok(cells('.cName').length===2,'closing a team hides its students');
@@ -314,7 +324,7 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   // A team whose every student is unticked is left off
   ev('stopBoard()'); await sleep(20);
   boxOf('Tan, Omar').click(); $('chartBtn').click();
-  ok(ev('chartGroup')==='team' && cells('.cName').map(n=>n.textContent).join('|')==='▸Team 2' && $('posLine').textContent==='1 team · 2 students','chart opens in teams; team with no ticked student left off');
+  ok(ev('chartGroup')==='team' && cells('.cLabel').map(n=>n.textContent).join('|')==='Team 2' && $('posLine').textContent==='1 team · 2 students','chart opens in teams; team with no ticked student left off');
   ev('stopBoard()'); await sleep(20);
   $('tickAllBtn').click();
   row('Maya Cohen').click();

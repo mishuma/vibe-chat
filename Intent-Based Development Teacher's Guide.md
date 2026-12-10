@@ -106,7 +106,7 @@ This guide is the master. The Student Guide is made from it. To change what stud
 
 | Version | Date | What changed in this guide | Student guide updated |
 | :---- | :---- | :---- | :---- |
-| 0.3 | 2026-12-10 | cost-board.html loads the class CSV of names and keys instead of a Management key, which OpenRouter now refuses from a web page. New class chart with tick boxes to choose which teams it shows, and an optional Team column so the chart can add up each team's keys (with an arrow to open a team and see its keys). Cycling and Entire Class were removed: the class chart shows every key and the class total at once. qr-key.html reads CSV columns in any order and lets you choose the name and key columns. The workshop zip is stored in install/ and linked from both guides. | Yes, version 0.3 |
+| 0.3 | 2026-12-10 | cost-board.html loads the class CSV of names and keys instead of a Management key, which OpenRouter now refuses from a web page. New class chart with tick boxes to choose which teams it shows, and an optional Team column so the chart can add up each team's keys (with an arrow to open a team and see its keys). Each name shows its budget in parentheses, and a long chart scrolls. Cycling and Entire Class were removed: the class chart shows every key and the class total at once. qr-key.html reads CSV columns in any order and lets you choose the name and key columns. The workshop zip is stored in install/ and linked from both guides. | Yes, version 0.3 |
 | 0.2 | 2026-11-17 | Quick start page. Privacy setting in vibe-chat and in OpenRouter. The spend bar shows the money left on the team's key, read from OpenRouter; the Settings spend limit is optional. Choose save folder in the top bar; the Files tab shows the latest code; Save code, Save chat and Save memory all use the save folder; Load memory answered. Cost board section rewritten to match the board. Kit paths, build steps and the skill file answered. | Yes, version 0.2 |
 | 0.1 | 2026-11-02 | First version. Made from the Teacher Starter Guide (Oct 23, 2026) in the paired-guide format. Generic tool guide with an activity slot (section 5). Set-up done before the session. One key per team, teams of 1 or 2 with one laptop. cost-board.html. Age disclaimer. Saved chats, memory, and skills in optional Appendix A. Trademarks in Appendix B. | Yes, version 0.1 |
 
@@ -240,7 +240,7 @@ cost-board.html shows how much money each team's OpenRouter API key has left, so
 
 | Choice | What the class sees |
 | :---- | :---- |
-| Show class chart | Every ticked team at once: the class total on the left, one colored bar per team on the right. P switches between share of the limit used and amount spent. Green means little used, red means the limit is nearly reached |
+| Show class chart | Every ticked team at once: the class total on the left, one colored bar per team on the right, with each key's budget (credit limit) in parentheses beside its name. With many rows the chart scrolls. P switches between share of the limit used and amount spent. Green means little used, red means the limit is nearly reached |
 | Show teams (G), on the class chart | Only if the CSV has a Team column (needed when each student has a key). One bar per team, adding up its ticked keys. Click a team's ▸ arrow to show its keys under it. A team with no ticked key is left off |
 | Click one key | That key only, in large type, with "At this pace" (dollars per hour) |
 
@@ -259,7 +259,7 @@ cost-board.html shows how much money each team's OpenRouter API key has left, so
 * On the class chart, the board checks every ticked key at each interval. With many teams, pick a slower interval if OpenRouter says "too many requests."
 * The board reads spending from OpenRouter, so its totals keep counting when a team reloads vibe-chat, unlike the session totals in vibe-chat.
 
-**Test status:** 118 simulated-browser checks pass (dashboard/cost-board.test.js). It has not yet been run against real keys; checklist items 5 and 7 cover that.
+**Test status:** 124 simulated-browser checks pass (dashboard/cost-board.test.js). It has not yet been run against real keys; checklist items 5 and 7 cover that.
 
 **Teacher Note: Privacy**
 

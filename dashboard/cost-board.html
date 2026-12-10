@@ -102,8 +102,15 @@
     background:linear-gradient(to right,hsl(130 75% var(--heatL)),hsl(52 75% var(--heatL)),hsl(28 75% var(--heatL)),hsl(0 75% var(--heatL)))}
   [dir=rtl] .swatch{background:linear-gradient(to left,hsl(130 75% var(--heatL)),hsl(52 75% var(--heatL)),hsl(28 75% var(--heatL)),hsl(0 75% var(--heatL)))}
   .swatch.plain{width:1em;background:var(--accent)}
-  #chartRows{flex:1;min-height:0;display:grid;grid-template-columns:max-content 1fr max-content;column-gap:1vw;align-content:center;align-items:center}
-  .cName{font-size:clamp(14px,min(1.8vw,3.4vh),34px);font-weight:700;text-align:end;white-space:nowrap;max-width:22vw;overflow:hidden;text-overflow:ellipsis}
+  /* Rows shrink to fit the screen down to a readable height; past that the rows scroll (the scroll bar
+     shows only when needed). The axis sits below the scrolling rows, so it stays on screen. */
+  .cBody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  #chartRows,#chartAxis{display:grid;grid-template-columns:max-content 1fr max-content;column-gap:1vw;align-items:center}
+  #chartRows{flex:0 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto}
+  #chartAxis{flex:none}
+  .cName{display:flex;align-items:baseline;justify-content:flex-end;gap:.4em;min-width:0;max-width:28vw;font-size:clamp(14px,min(1.8vw,3.4vh),34px);font-weight:700;white-space:nowrap}
+  .cLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .cBudget{flex:none;font-size:.75em;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums;unicode-bidi:isolate}
   .cTrack{position:relative;height:min(70%,48px);border-inline-start:2px solid var(--muted)}
   .cGrid{position:absolute;top:-20%;bottom:-20%;width:1px;background:var(--line)}
   .cBar{position:relative;height:100%;width:0;border-start-end-radius:4px;border-end-end-radius:4px;transition:width .8s ease,background-color .8s ease}
@@ -113,7 +120,7 @@
   .cAxis{position:relative;align-self:start;height:1.6em;font-size:clamp(12px,1.2vw,20px);color:var(--muted)}
   .cTick{position:absolute;top:.2em;transform:translateX(-50%);white-space:nowrap;unicode-bidi:isolate}
   [dir=rtl] .cTick{transform:translateX(50%)}
-  .cToggle{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.35em;border-radius:4px}
+  .cToggle{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.35em;border-radius:4px;min-width:0}
   .cToggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .tri{display:inline-block;font-size:.9em;transition:transform .2s ease}
   [dir=rtl] .tri{transform:scaleX(-1)}
@@ -199,7 +206,7 @@
     <p>The page checks each key with <code>GET https://openrouter.ai/api/v1/key</code>, the same free check the vibe-chat app makes, and shows the key's <code>usage</code> (dollars spent, all time) and <code>limit_remaining</code> (dollars left, if the key has a credit limit). The check uses no tokens and never changes a key. Keys stay in this browser tab and are never shown on screen. The paste box shows dots instead of the text in Chrome, Edge and Safari, but not in Firefox, so paste before you turn on the projector. Keys are saved on this computer only if you tick "Remember". "This class" counts from the moment the board opened. Each jump in spending is usually one AI request, but if several requests land between checks they show as one jump. OpenRouter can take a few seconds to record a request's cost.</p>
     <p>Why not a management key? OpenRouter refuses management keys sent from a web page, because a management key can create and delete every key in the account. So the board reads each student key instead. Keep the CSV somewhere safe, outside any shared folder: OpenRouter shows a key's full secret only once, when the key is created.</p>
     <p>OpenRouter bills in US dollars. In shekels, the board converts with the rate shown at the bottom of the screen: the European Central Bank rate from frankfurter.dev, fetched when you choose shekels or click "Get today's rate", or a rate you type in yourself. The Hebrew interface turns the layout right-to-left; these notes stay in English.</p>
-    <p>The tick boxes in the key list choose which students the class chart includes (for example, untick a spare key). The choice is remembered by name on this computer. "Show class chart" puts every ticked student on one screen: the cohort's total spending (all time), what it has spent this class, and the last AI request on the left; one bar per student on the right. Each bar shows either the share of that key's credit limit used or the amount spent; press <b>P</b> or the button at the bottom to switch. Bar color is the share of the limit used, from green (little used) to red (limit reached), the same scale students see on their spend bar in vibe-chat; blue means the key has no limit. The value beside each bar always gives the number, so the colors are never the only way to read it. When a student's key spends, the amount appears briefly next to their bar.</p>
+    <p>The tick boxes in the key list choose which students the class chart includes (for example, untick a spare key). The choice is remembered by name on this computer. "Show class chart" puts every ticked student on one screen: the cohort's total spending (all time), what it has spent this class, and the last AI request on the left; one bar per student on the right. Beside each name, in parentheses, is that key's budget (its credit limit); a team's budget is its keys' limits added up, or "no limit" if any key has none. With many rows the chart scrolls; the scroll bar appears only when needed. Each bar shows either the share of that key's credit limit used or the amount spent; press <b>P</b> or the button at the bottom to switch. Bar color is the share of the limit used, from green (little used) to red (limit reached), the same scale students see on their spend bar in vibe-chat; blue means the key has no limit. The value beside each bar always gives the number, so the colors are never the only way to read it. When a student's key spends, the amount appears briefly next to their bar.</p>
     <p>Teams: if the CSV has a team column, press <b>G</b> or "Show teams" to show one bar per team instead of one per student. A team's bar adds up its ticked students. In "% of limit" it shows the share of the team's combined limits used, which needs every member's key to have a limit; otherwise the team shows its amount. A team with no ticked student is left off. Click a team's name (or its ▸ arrow) to show or hide its students under it.</p>
     <p>To show one student in large type, with "At this pace" (spending per hour), click their name in the key list. Keys OpenRouter did not accept (deleted, disabled or mistyped) are greyed out and left out. Every ticked key is checked each time (one request per key). With a large class, choose a longer check interval if OpenRouter reports too many requests.</p>
     <p>Keyboard on the board: <b>F</b> full screen, <b>P</b> percent/amount on the class chart, <b>G</b> students/teams on the class chart, <b>T</b> light/dark, <b>L</b> switches between English with dollars and Hebrew with shekels (the class count keeps running), <b>Esc</b> or <b>K</b> back to key list. The keys work with a Hebrew keyboard layout too.</p>
@@ -225,7 +232,10 @@
     </aside>
     <div class="cPlot">
       <div class="cHead"><div id="cAxisTitle"></div><div id="cLegend"></div></div>
-      <div id="chartRows"></div>
+      <div class="cBody">
+        <div id="chartRows"></div>
+        <div id="chartAxis"></div>
+      </div>
     </div>
   </div>
   <div class="hero" id="heroBox">
@@ -843,6 +853,8 @@ function renderKey(){
 
 // ---- class chart ----
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
+// The smallest row height before the chart scrolls instead of shrinking further.
+const ROW_MIN = 'max(40px, 5vh)';
 // Share of the key's limit used (0 to 1), or null if the key has no limit.
 const pctUsed = k => k.limit ? Math.min(1, Math.max(0, 1 - k.limit_remaining / k.limit)) : null;
 // Green (little used) to red (limit reached): the same scale as the spend bar in vibe-chat.html.
@@ -896,38 +908,55 @@ function chartItems(){
     ...(openTeams.has(team) ? trs.map(student('member')) : [])
   ]);
 }
-// A team's name is a button with a disclosure triangle that shows or hides its students.
+// The budget beside a name: the key's credit limit, or a team's combined limits. A team with any
+// unlimited key has no limit as a whole.
+function budgetText(tr){
+  const limit = tr.lastKey.limit;
+  return '(' + (limit != null ? money(limit, 2) : t('noLimitShort')) + ')';
+}
+// The name cell: the name, then the budget in parentheses. A team's name is a button with a
+// disclosure triangle that shows or hides its students.
 function nameCell(item){
-  if(item.kind !== 'team') return el('div', 'cName' + (item.kind === 'member' ? ' member' : ''), item.label);
-  const cell = el('div', 'cName'), btn = el('button', 'cToggle');
+  const cell = el('div', 'cName' + (item.kind === 'member' ? ' member' : ''));
+  const label = el('span', 'cLabel', item.label), budget = el('span', 'cBudget', budgetText(item.tr));
+  if(item.kind !== 'team'){ cell.append(label, budget); return {cell, budget}; }
+  const btn = el('button', 'cToggle');
   btn.type = 'button';
   btn.dataset.team = item.team;
   btn.setAttribute('aria-expanded', String(openTeams.has(item.team)));
-  btn.append(el('span', 'tri', '▸'), el('span', null, item.label));
+  btn.append(el('span', 'tri', '▸'), label);
   btn.onclick = () => toggleTeam(item.team);
-  cell.append(btn);
-  return cell;
+  cell.append(btn, budget);
+  return {cell, budget};
 }
 // One row per item (name, bar, value) and an axis row. Rebuilt when the rows or the language change,
 // because unnamed keys are labelled "Key 3" in the board's language.
 function buildChart(items, sig){
   const box = $('chartRows'), rows = {};
   box.textContent = '';
-  box.style.gridTemplateRows = 'repeat(' + items.length + ', minmax(0, 72px)) auto';
+  box.style.gridTemplateRows = 'repeat(' + items.length + ', minmax(' + ROW_MIN + ', 72px))';
   items.forEach(item => {
     const track = el('div', 'cTrack'), bar = el('div', 'cBar');
     TICKS.slice(1).forEach(p => { const g = el('div', 'cGrid'); g.style.insetInlineStart = (p*100) + '%'; track.append(g); });
     track.append(bar);
     const val = el('div', 'cVal'), v = el('span'), plus = el('span', 'cPlus');
     val.append(v, plus);
-    box.append(nameCell(item), track, val);
-    rows[item.key] = {bar, v, plus};
+    const {cell, budget} = nameCell(item);
+    box.append(cell, track, val);
+    rows[item.key] = {bar, v, plus, budget};
   });
   const axis = el('div', 'cAxis');
   const ticks = TICKS.map(p => { const n = el('span', 'cTick'); n.style.insetInlineStart = (p*100) + '%'; axis.append(n); return n; });
-  box.append(el('div'), axis, el('div'));
+  $('chartAxis').replaceChildren(el('div'), axis, el('div'));
   chartDom = {sig, rows, ticks};
 }
+// The axis is its own grid below the scrolling rows: give it the rows' column widths so its ticks line
+// up with the bars. Run after the values change (they set the column widths) and when the window resizes.
+function alignAxis(){
+  const cols = getComputedStyle($('chartRows')).gridTemplateColumns;
+  if(cols && /px/.test(cols)) $('chartAxis').style.gridTemplateColumns = cols;
+}
+window.addEventListener('resize', () => { if(state && state.mode === 'chart') alignAxis(); });
 function renderChart(){
   const items = chartItems(), isPct = chartUnit === 'pct', isTeam = chartGroup === 'team';
   const sig = [lang, ...items.map(i => i.key)].join('|');
@@ -937,6 +966,7 @@ function renderChart(){
     const r = chartDom.rows[item.key], p = pctUsed(item.tr.lastKey);
     const len = isPct ? (p || 0) : item.tr.lastUsage / scale;
     r.bar.style.width = (Math.max(0, Math.min(1, len))*100).toFixed(1) + '%';
+    r.budget.textContent = budgetText(item.tr);   // a limit can change mid-class, and so can the currency
     r.bar.style.backgroundColor = p == null ? 'var(--accent)' : 'hsl(' + hueFor(p) + ' 75% var(--heatL))';
     // A team whose keys are not all limited has no share to show, so it shows its amount.
     r.v.textContent = !isPct ? money(item.tr.lastUsage)
@@ -952,6 +982,7 @@ function renderChart(){
   $('posLine').textContent = isTeam ? t('teams', {n:items.filter(i => i.kind === 'team').length}) + ' · ' + nStudents : nStudents;
   renderLegend(items.some(i => pctUsed(i.tr.lastKey) == null));
   renderCohort();
+  alignAxis();
 }
 function renderLegend(hasNoLimit){
   const lg = $('cLegend');
