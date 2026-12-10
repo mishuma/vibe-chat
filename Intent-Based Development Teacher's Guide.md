@@ -1,6 +1,6 @@
 # Intent-Based Development: Teacher's Guide
 
-Version 0.3. Companion document: Intent-Based Development: Student Guide, version 0.2.
+Version 0.3. Companion document: Intent-Based Development: Student Guide, version 0.3.
 Author: Jeff Freilich. Replaces the Teacher Starter Guide of Oct 23, 2026.
 
 #### Teacher Note: Disclaimer: Age requirements
@@ -68,7 +68,7 @@ Complete the text in [FILL IN: ...] brackets before class. Items marked [TO CONF
 | Extra spend limit teams enter in Settings (optional) | [FILL IN: dollar amount, or "none": every key's credit limit is already shown and enforced] |
 | Folder teams choose with Choose save folder | The vibe-chat folder made by the setup script, inside Documents (change if you used another) |
 | cost-board.html mode to start in | [FILL IN: whole class or each team] |
-| Where teams get vibe-chat-workshop.zip | [FILL IN: link or location] |
+| Where teams get vibe-chat-workshop.zip | <https://github.com/mishuma/vibe-chat/raw/main/install/vibe-chat-workshop.zip> (or your own copy, for example on a USB stick or shared drive) |
 | Who to contact for help, and where teams email setup-report.txt | [FILL IN: name and email] |
 
 #### Teacher Note: What is in the kit
@@ -106,7 +106,7 @@ This guide is the master. The Student Guide is made from it. To change what stud
 
 | Version | Date | What changed in this guide | Student guide updated |
 | :---- | :---- | :---- | :---- |
-| 0.3 | 2026-12-10 | cost-board.html loads the class CSV of names and keys instead of a Management key, which OpenRouter now refuses from a web page. New class chart with tick boxes to choose which teams it shows. qr-key.html reads CSV columns in any order and lets you choose the name and key columns. | No change needed (stays 0.2) |
+| 0.3 | 2026-12-10 | cost-board.html loads the class CSV of names and keys instead of a Management key, which OpenRouter now refuses from a web page. New class chart with tick boxes to choose which teams it shows. qr-key.html reads CSV columns in any order and lets you choose the name and key columns. The workshop zip is stored in install/ and linked from both guides. | Yes, version 0.3 |
 | 0.2 | 2026-11-17 | Quick start page. Privacy setting in vibe-chat and in OpenRouter. The spend bar shows the money left on the team's key, read from OpenRouter; the Settings spend limit is optional. Choose save folder in the top bar; the Files tab shows the latest code; Save code, Save chat and Save memory all use the save folder; Load memory answered. Cost board section rewritten to match the board. Kit paths, build steps and the skill file answered. | Yes, version 0.2 |
 | 0.1 | 2026-11-02 | First version. Made from the Teacher Starter Guide (Oct 23, 2026) in the paired-guide format. Generic tool guide with an activity slot (section 5). Set-up done before the session. One key per team, teams of 1 or 2 with one laptop. cost-board.html. Age disclaimer. Saved chats, memory, and skills in optional Appendix A. Trademarks in Appendix B. | Yes, version 0.1 |
 
@@ -139,7 +139,7 @@ The student's job is to describe the goal and test the result. The AI writes the
 **What each team needs**
 
 * A Mac or Windows laptop with Chrome or Edge, a camera, and internet access. Other browsers may block the camera needed to scan a key.
-* vibe-chat-workshop.zip, from [FILL IN: link or location].
+* vibe-chat-workshop.zip, from <https://github.com/mishuma/vibe-chat/raw/main/install/vibe-chat-workshop.zip> (the download starts when you open the link).
 * Anything else the activity guide lists, such as hardware or a testing app.
 
 **What students do (also in SETUP.txt)**

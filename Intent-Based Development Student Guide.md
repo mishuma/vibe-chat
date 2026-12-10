@@ -1,6 +1,6 @@
 # Intent-Based Development: Student Guide
 
-Version 0.2. Made from the Teacher's Guide, version 0.2.
+Version 0.3. Made from the Teacher's Guide, version 0.3.
 
 This guide shows you how to use vibe-chat. What you build comes from a separate activity guide. You work in a team of 1 or 2, on one laptop. Your teacher will tell you which section to open next. If you are working on your own, go through the sections in order.
 
@@ -33,7 +33,7 @@ This way of working is called intent-based development, or vibe coding. If somet
 **What you need**
 
 * Your team's Mac or Windows laptop with Chrome or Edge, a camera, and internet access. Other browsers may block the camera.
-* vibe-chat-workshop.zip, from [FILL IN: link or location].
+* vibe-chat-workshop.zip, from <https://github.com/mishuma/vibe-chat/raw/main/install/vibe-chat-workshop.zip> (the download starts when you open the link).
 * Anything else your activity guide lists.
 
 **Steps**
