@@ -34,9 +34,19 @@ const chatText=()=>$('chat').textContent;
   ok(errs.length===0,'page loads with no script errors '+errs.join('|'));
   ok(!$('warn') && !$('notice') && !$('skillNote'),'no error widgets outside the chat');
   $('key').value='sk-or-x';
+  // Show/hide key: hidden at start; the eye button shows it; it hides again after a delay and when a message is sent
+  ok($('key').type==='password' && $('showKey').getAttribute('aria-pressed')==='false','key hidden at start');
+  $('showKey').click();
+  ok($('key').type==='text' && $('key').classList.contains('shown') && $('showKey').getAttribute('aria-label')==='Hide API key','eye button shows the key');
+  $('showKey').click();
+  ok($('key').type==='password' && $('showKey').getAttribute('aria-pressed')==='false','clicking again hides it');
+  ev('keyRevealMs=30'); $('showKey').click(); await sleep(70);
+  ok($('key').type==='password','key hides itself after the delay');
+  ev('keyRevealMs=20000'); $('showKey').click();
   // 402 -> raw error + built-in advice, in the chat, input restored, no side request
   chatMode='402'; $('input').value='build a game'; let n0=chatCalls(); await ev('sendMessage()'); await sleep(20);
   ok(/OpenRouter error 402: Insufficient credits/.test(chatText()) && /no credit left/.test(chatText()),'402 reported in chat with English advice');
+  ok($('key').type==='password','sending a message hides the key');
   ok(chatCalls()===n0+1 && $('input').value==='build a game' && ev('history.length')===0,'402: one request only, text restored, chat history clean');
   // Hebrew conversation -> Hebrew advice
   $('input').value='בנה לי משחק'; await ev('sendMessage()'); await sleep(20);
