@@ -1,6 +1,6 @@
 # Intent-Based Development: Teacher's Guide
 
-Version 0.2. Companion document: Intent-Based Development: Student Guide, version 0.2.
+Version 0.3. Companion document: Intent-Based Development: Student Guide, version 0.2.
 Author: Jeff Freilich. Replaces the Teacher Starter Guide of Oct 23, 2026.
 
 #### Teacher Note: Disclaimer: Age requirements
@@ -14,14 +14,14 @@ The rest of this guide explains each step. This page is the order to do them in.
 **Once, before the workshop**
 
 1. Settle the age requirement with your school (disclaimer above).
-2. In OpenRouter, make a workspace for this class only. Create one key per team, give each a credit limit, and name it for the team. Create the workspace's Management key for the cost board (section 3).
+2. In OpenRouter, make a workspace for this class only. Create one key per team, give each a credit limit, and name it for the team. Keep the CSV of team names and keys: the cost board loads it too (section 3).
 3. At openrouter.ai/settings/privacy, turn off routing to providers that may train on your data, for paid and for free models (section 3, "Privacy").
 4. Put the team keys in a CSV and check each one shows in tools/qr-key.html (section 3).
 5. Run set-up on every team's laptop (section 2). Do one full test with a low-limit key (pre-workshop checklist, item 5). Then delete the test key.
 
 **On the day**
 
-1. Close qr-key.html. Open dashboard/cost-board.html, paste the Management key, click Show keys, and start cycling or show Entire Class. Press F for full screen.
+1. Close qr-key.html. Before you turn on the main screen, open dashboard/cost-board.html, click Load CSV file… and choose the class CSV, click Show keys, and start cycling or show Entire Class. Press F for full screen.
 2. Visit each team with qr-key.html on your laptop. The team scans its QR code, clicks Test, picks the model, and clicks Choose save folder to pick its vibe-chat folder (section 3.2). The bar at the top then shows the money left on the team's key.
 3. Draw the four steps on the board: Prompt, Paste, Run, Observe (section 4). Hand out the activity guide (section 5).
 4. While teams work, ask stuck teams "Which step are you on?" Watch the cost board.
@@ -89,7 +89,7 @@ vibe-chat.html is the only source file; edit it directly. The simulated-browser 
 
 1. Read the age disclaimer at the top of this guide, and settle it with your school.
 2. Choose the activity (see section 5). Complete the activity guide's own fill-in table and before-class Teacher Notes.
-3. Set up OpenRouter. In a workspace used only for this class, create one key per team. Give each key a credit limit and name it for its team. Get the workspace's Management key for cost-board.html (see section 3). At openrouter.ai/settings/privacy, turn off routing to providers that may train on your data, for paid and for free models (see "Privacy" in section 3).
+3. Set up OpenRouter. In a workspace used only for this class, create one key per team. Give each key a credit limit and name it for its team. Keep the CSV of names and keys for cost-board.html (see section 3). At openrouter.ai/settings/privacy, turn off routing to providers that may train on your data, for paid and for free models (see "Privacy" in section 3).
 4. Run the setup scripts on one real Windows laptop and one real Mac. Then run set-up on every team's laptop (section 2).
 5. With one low-limit test key, do a full round trip on a team laptop. Send a message, send a screenshot, send a PDF, scan a QR code, and watch the spend appear on cost-board.html. Choose the save folder, then use Save code, Save chat, Save memory and Load memory, and check the files appear in that folder. Check that the dollars in vibe-chat and on cost-board.html match OpenRouter's own figure. Check that the model you picked answers: if the chat says it is only offered by providers that may keep or train on what you send, pick another model.
    [TO CONFIRM] Not yet verified against a real key: live streaming of code, attachments (images and PDFs), the Test button, the QR camera, how the paperclip and airplane icons look, the privacy setting with each model choice, saving to a folder in real Chrome and Edge, and that OpenRouter reports cost in US dollars.
@@ -106,6 +106,7 @@ This guide is the master. The Student Guide is made from it. To change what stud
 
 | Version | Date | What changed in this guide | Student guide updated |
 | :---- | :---- | :---- | :---- |
+| 0.3 | 2026-12-10 | cost-board.html loads the class CSV of names and keys instead of a Management key, which OpenRouter now refuses from a web page. New class chart with tick boxes to choose which teams it shows. qr-key.html reads CSV columns in any order and lets you choose the name and key columns. | No change needed (stays 0.2) |
 | 0.2 | 2026-11-17 | Quick start page. Privacy setting in vibe-chat and in OpenRouter. The spend bar shows the money left on the team's key, read from OpenRouter; the Settings spend limit is optional. Choose save folder in the top bar; the Files tab shows the latest code; Save code, Save chat and Save memory all use the save folder; Load memory answered. Cost board section rewritten to match the board. Kit paths, build steps and the skill file answered. | Yes, version 0.2 |
 | 0.1 | 2026-11-02 | First version. Made from the Teacher Starter Guide (Oct 23, 2026) in the paired-guide format. Generic tool guide with an activity slot (section 5). Set-up done before the session. One key per team, teams of 1 or 2 with one laptop. cost-board.html. Age disclaimer. Saved chats, memory, and skills in optional Appendix A. Trademarks in Appendix B. | Yes, version 0.1 |
 
@@ -206,16 +207,16 @@ There are two limits:
 
 **Teacher Note: Before class: create and share keys**
 
-1. **Create the keys in OpenRouter.** Use a workspace for this class only. Make one key per team, and name each key for its team. Each key can have its own credit limit. The key names appear on cost-board.html, so choose names you are happy to show the class.
-2. **Make a CSV file** (a plain-text table any spreadsheet program can open) with one row per team and three columns: index (row number), key name (the team name, shown on screen), and secret key. A header row is optional and extra columns are ignored. Column order matters, because the page cannot tell if columns are swapped.
-3. **Open qr-key.html** by double-clicking it, click Load CSV, and choose your file. The page shows the key name, the QR code, and the key text underneath. The arrows step through the rows, and a counter such as 2 of 8 shows your place. Back is disabled on the first row and forward on the last. qr-key.html works offline and uploads nothing.
+1. **Create the keys in OpenRouter.** Use a workspace for this class only. Make one key per team, and name each key for its team. Each key can have its own credit limit. The names in your CSV appear on cost-board.html, so choose names you are happy to show the class.
+2. **Make a CSV file** (a plain-text table any spreadsheet program can open) with a header row and one row per team, for example index, Student, key_name, secret_key. The columns can be in any order.
+3. **Open qr-key.html** by double-clicking it, click Load CSV, and choose your file. Check the two boxes above the code: "Name shown above each code" (usually the student name; pick another column to show anonymised names) and "API key". The page guesses both; change either if it guessed wrong. An orange warning means the chosen key column does not hold keys. The page shows the name, the QR code, and the key text underneath. The arrows step through the rows, and a counter such as 2 of 8 shows your place. Back is disabled on the first row and forward on the last. qr-key.html works offline and uploads nothing.
 4. **Teams scan** with the camera icon in vibe-chat, then click Test.
 5. **Afterwards**, click Clear, close the tab, delete the CSV, and delete the keys in OpenRouter. Deleting the keys ends every team's access at once.
 
 Example CSV (the key is fake):
 
-    index,key_name,secret_key
-    1,Alpha Lab,sk-test-EXAMPLE-NOT-A-REAL-KEY
+    index,Student,key_name,secret_key
+    1,Alpha Lab,Team 1,sk-test-EXAMPLE-NOT-A-REAL-KEY
 
 Spreadsheet programs can silently change long keys, for example into scientific notation or different capitalization. Set the key column to Text before saving, and save as plain CSV.
 
@@ -225,26 +226,29 @@ The key is fully visible on screen in qr-key.html. Show one team at a time, and 
 
 **Teacher Note: [TO CONFIRM] Test status of qr-key.html**
 
-CSV reading and the arrows passed in a simulated browser only. A row with fewer than three columns or an empty key is skipped, and a warning names the skipped rows. The camera scan has not been tried. How to fix: show a test-keys.csv row on your laptop and scan it with a team laptop. If the camera is blocked, teams can paste the key by hand.
+CSV reading, the column choice and the arrows passed in a simulated browser only (node tools/qr-key.test.js, 20 checks). A row with an empty key is skipped, and a warning names the skipped rows. The camera scan has not been tried. How to fix: show a test-keys.csv row on your laptop and scan it with a team laptop. If the camera is blocked, teams can paste the key by hand.
 
 **Teacher Note: Show spending on the main screen: cost-board.html**
 
-cost-board.html shows how much money each team's OpenRouter API key has left, so the class can watch spending during the workshop. It reads every key in the workspace through the workspace's Management key. It only reads keys and never changes them.
+cost-board.html shows how much money each team's OpenRouter API key has left, so the class can watch spending during the workshop. It loads the same CSV of names and keys you made for the QR codes and checks each key with OpenRouter. It only reads keys and never changes them.
 
-*The Management key.* It belongs to the OpenRouter workspace and can create and delete every API key in it. Only you use it. Never give it to students, put it in the CSV, or show it in qr-key.html. Create it on openrouter.ai at Settings, then Management Keys; a regular API key does not work. The board never displays it after you paste it. It is kept only in that browser tab unless you tick Remember, so leave Remember unticked on shared computers.
+*The CSV.* It needs a header row. The board shows the name from a column called Student (or, if there is none, a column with "name" in its header, such as key_name) and finds the key in the column whose cells start with sk-. Load it before the main screen is on. The board never displays a key, and the paste box shows dots in Chrome, Edge and Safari (not Firefox). Keys are kept only in that browser tab unless you tick Remember, so leave Remember unticked on shared computers.
 
-*What the board can show.* You choose after clicking Show keys. Esc goes back to the key list, so you can change at any time.
+*No Management key.* Earlier versions used the workspace's Management key. OpenRouter now refuses Management keys sent from a web page, so the board uses the team keys instead. You do not need a Management key for this guide.
+
+*What the board can show.* You choose after clicking Show keys. Untick any team you want to leave out, such as a spare key. Esc goes back to the key list, so you can change at any time.
 
 | Choice | What the class sees |
 | :---- | :---- |
+| Show class chart | Every ticked team at once: the class total on the left, one colored bar per team on the right. P switches between share of the limit used and amount spent. Green means little used, red means the limit is nearly reached |
 | Click one key | That team's key only |
-| Start cycling | Each enabled key in the workspace in turn, with its name in large type, so each team can find its own. Pick how many seconds to show each key (1 to 60). Space pauses; the arrow keys step back and forward |
+| Start cycling | Each ticked key in turn, with its name in large type, so each team can find its own. Pick how many seconds to show each key (1 to 60). Space pauses; the arrow keys step back and forward |
 | Include Entire Class (tick before cycling) | Adds the class total to the cycle, shown first |
-| Show Entire Class only | All keys in the workspace added together |
+| Show Entire Class only | All keys in the CSV added together |
 
 1. Open dashboard/cost-board.html by double-clicking it.
-2. Paste the workspace's Management key and click Show keys. Keys from every workspace in the account are listed, grouped by workspace.
-3. Make your choice from the table: [FILL IN: one key, cycling, or Entire Class].
+2. Click Load CSV file… and choose the class CSV (or paste it into the box), then click Show keys. Check the message names the last row of your file. A key OpenRouter refuses (deleted, disabled or mistyped) is greyed out with the reason and left out of cycling.
+3. Make your choice from the table: [FILL IN: class chart, one key, cycling, or Entire Class].
 4. Press F for full screen. T switches light and dark (use light in a bright room). L switches between English with dollars and Hebrew with shekels.
 5. Afterwards, close the tab.
 
@@ -253,10 +257,11 @@ cost-board.html shows how much money each team's OpenRouter API key has left, so
 * Each key shows the money left under its credit limit, or the money it has spent if it has no limit. Entire Class shows money left only if every key has a limit.
 * Below that, "Spent this class" counts from when you opened the board, so it shows only today's session. "Last AI request" and "At this pace" (dollars per hour) are there too.
 * The board checks for new spending every 5 seconds by default; you can pick another interval before you start. If OpenRouter says "too many requests," pick a slower one.
-* Every key in the workspace appears on the board, and Entire Class counts all of them. Keep only the team keys in this workspace, and delete test keys before class.
+* Every key in the CSV appears on the board, and Entire Class counts all of them. Leave test keys out of the class CSV.
+* While cycling or showing Entire Class, the board checks every key at each interval. With many teams, pick a slower interval if OpenRouter says "too many requests."
 * The board reads spending from OpenRouter, so its totals keep counting when a team reloads vibe-chat, unlike the session totals in vibe-chat.
 
-**Test status:** 85 simulated-browser checks pass (dashboard/cost-board.test.js). It has not been run against a real Management key; checklist items 5 and 7 cover that.
+**Test status:** 117 simulated-browser checks pass (dashboard/cost-board.test.js). It has not yet been run against real keys; checklist items 5 and 7 cover that.
 
 **Teacher Note: Privacy**
 

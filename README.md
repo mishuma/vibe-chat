@@ -10,7 +10,7 @@ Open `vibe-chat.html` in Chrome or Edge. No server, no install. Camera QR scanni
 - Tests (jsdom, run from the repo root):
   ```
   npm install --no-save jsdom@26
-  node test.js && node dashboard/cost-board.test.js && node test-voice.js && node test-artifacts.js && node test-saving.js && node test-credit.js
+  node test.js && node dashboard/cost-board.test.js && node tools/qr-key.test.js && node test-voice.js && node test-artifacts.js && node test-saving.js && node test-credit.js
   ```
 - Rebuild the zip after changing `vibe-chat.html` or `install/`: `bash install/build-zip.sh`.
 
@@ -28,7 +28,7 @@ Open `vibe-chat.html` in Chrome or Edge. No server, no install. Camera QR scanni
 ## Before a workshop
 1. Send students `SETUP.txt` and the zip (or the `install/` scripts plus `vibe-chat.html`). They run the setup script, which checks browser, camera and access to openrouter.ai, and copies the app into a folder.
 2. Create one OpenRouter key per student, with a spending limit. Turn the keys into QR codes with `tools/qr-key.html`.
-3. On the day, project the cost board (below) so you can see spend per key.
+3. On the day, project the cost board (below) so you can see spend per key. It loads the same CSV of names and keys.
 
 ## Key credit and spend limit
 If the key has a credit limit on OpenRouter, the bar at the top shows **Key credit**: the dollars left out of that limit, read with `GET /api/v1/key` (free, no tokens) when the key is entered or tested and after every paid request. When it reaches zero, Send turns off and the chat says to ask the teacher, so no request is made just to be refused. OpenRouter can count a reply a few seconds late, so the app subtracts each reply's cost itself and only accepts a higher balance on a later check (10 seconds after the last request), which also picks up a limit that resets daily, weekly or monthly. The **spend limit** in Settings is optional: a lower limit of the student's own, saved in the browser; the app stops at whichever limit is reached first. A key with no credit limit falls back to the spend limit alone, as before.
@@ -62,20 +62,28 @@ The mic button (left of the paperclip) uses the browser's speech recognition, no
 The privacy setting with each model in the list, voice typing on real laptops (English and Hebrew, microphone permission when the page is opened as a local file), streaming, attachments (PDF via OpenRouter file input), key test, QR scan, file downloads, the save dialog and folder picker in real Chrome, Edge, Safari and Firefox, and the assumption that `usage.cost` is in USD.
 
 ## Cost board (instructor projector view)
-`dashboard/cost-board.html` shows, in large type for a projector, how much money one OpenRouter key has left and how much the class has spent, updating every few seconds while students use the key.
+`dashboard/cost-board.html` shows, in large type for a projector, how much money each student's OpenRouter key has left and how much the class has spent, updating every few seconds while students use their keys.
 
-1. On openrouter.ai, create a **management key** at Settings → Management Keys (openrouter.ai/settings/management-keys). A regular API key will not work.
-2. Open `dashboard/cost-board.html` in Chrome or Edge, paste the management key, click **Show keys**. Keys from every workspace in the account are listed, grouped by workspace. Then either:
+1. Have a CSV of the class's keys, with a header row and one row per student, for example:
+   ```
+   index,Student,key_name,secret_key
+   1,Maya Cohen,Student 1,sk-or-v1-…
+   ```
+   The board shows the name from the `Student` column (or, if there is none, a column with "name" in its header) and reads the key from the cell that starts with `sk-`. Keep this file outside the repository and out of shared folders: it holds working keys.
+2. **Before turning on the projector**, open `dashboard/cost-board.html` in Chrome or Edge. Click **Load CSV file…** (or paste the CSV into the box) and click **Show keys**. The page checks each key with OpenRouter and lists them, with the last name loaded shown so you can confirm the whole file was read. Keys OpenRouter refuses (deleted, disabled, mistyped) are greyed out with the reason. Untick any student to leave out (for example a spare key); the chart, cycling and Entire Class use only ticked students, and the choice is remembered by name. Then either:
+   - click **Show class chart**: the cohort's total spent, this class's spending and the last AI request on the left, and one bar per student on the right. **P** (or the button at the bottom) switches the bars between share of the credit limit used and amount spent. Bar color is the share of the limit used, green to red, the same scale as the spend bar in vibe-chat; blue means no limit. New spending appears briefly beside the student's bar, or
    - click one key to show only that key, or
-   - under **Cycle through every key in a workspace**, pick the workspace and how long to show each key (1–60 seconds), then click **Start cycling**. Each enabled key is shown in turn with its name in large type, so each student can find their own key. **Space** pauses on the current key; **←/→** step between keys.
-   - **Entire Class** adds up every enabled key in that workspace. Tick "Include Entire Class" to show it first in the cycle, or click **Show Entire Class only** to show just the class total. It shows money left only if every key has a spending limit; otherwise it shows the total spent.
-3. Press **F** for full screen. **T** switches light/dark (use light in bright rooms), **L** switches between English with dollars and Hebrew with shekels without resetting the class count (also a button on the board), **Esc** goes back to the key list.
+   - under **Cycle through every key**, pick how long to show each key (1–60 seconds), then click **Start cycling**. Each key is shown in turn with the student's name in large type. **Space** pauses on the current key; **←/→** step between keys.
+   - **Entire Class** adds up every key that loaded. Tick "Include Entire Class" to show it first in the cycle, or click **Show Entire Class only** to show just the class total. It shows money left only if every key has a spending limit; otherwise it shows the total spent.
+3. Press **F** for full screen. **P** switches the class chart between percent and amount. **T** switches light/dark (use light in bright rooms), **L** switches between English with dollars and Hebrew with shekels without resetting the class count (also a button on the board), **Esc** goes back to the key list.
 
 **Hebrew and shekels:** at the top of the setup screen, set **Language** to עברית and/or **Currency** to Israeli new shekels. The two are independent. Hebrew switches the student-facing text and turns the layout right-to-left; the instructor notes stay in English. OpenRouter bills in dollars, so shekel amounts use an exchange rate: the page fetches the European Central Bank rate (via frankfurter.dev, no key needed) when you pick shekels, and you can type your own instead. The board shows which rate it is using at the bottom. If the rate cannot be fetched and none is typed, the board will not start in shekels.
 
-The management key can create and delete every key in the workspace. The page never displays it and keeps it only in that browser tab unless you tick "Remember", so leave that unticked on shared computers. The board only reads keys and never changes them.
+**Keys and privacy:** the page never displays a key and keeps the keys only in that browser tab unless you tick "Remember", so leave that unticked on shared computers. The paste box shows dots instead of text in Chrome, Edge and Safari (not Firefox). The board only reads keys and never changes them.
 
-Optional detail: it polls `GET /api/v1/keys/{hash}` and shows `limit_remaining` (or `usage` if the key has no limit). "Spent this class" counts from when the board opened; each jump is usually one request, but requests landing in the same poll interval merge into one jump. Tests: `node dashboard/cost-board.test.js` (from the repo root).
+**Why not a management key?** Earlier versions used one OpenRouter management key to list every key automatically. OpenRouter now refuses management keys sent from a web page ("Management keys cannot be used from a browser"), so the board reads each student's own key instead. Opening the new version deletes a management key saved by an old one.
+
+Optional detail: each key is checked with `GET /api/v1/key` (free, no tokens; the same call `vibe-chat.html` makes), and the board shows `limit_remaining` (or `usage` if the key has no limit). In cycle and Entire Class modes every key is checked on every interval, one request per key; with a large class, choose a longer interval if OpenRouter reports too many requests. "Spent this class" counts from when the board opened; each jump is usually one request, but requests landing in the same poll interval merge into one jump. Tests: `node dashboard/cost-board.test.js` (from the repo root).
 
 ## License
 

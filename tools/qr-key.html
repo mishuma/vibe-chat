@@ -171,6 +171,29 @@
       margin-top: .75rem;
     }
 
+    /* Column choice: shown for a CSV, so the teacher can fix which column is the label and which is the key. */
+    #cols {
+      margin-top: .75rem;
+      padding: .5rem .6rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: .85rem;
+      display: grid;
+      gap: .4rem;
+    }
+
+    #cols label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    #cols select {
+      max-width: 62%;
+      font-size: .85rem;
+    }
+
     #warn {
       color: #8a5a00;
       font-size: .85rem;
@@ -192,8 +215,14 @@
     <button id="pdf" type="button" hidden>Make PDF</button>
     <input id="file" type="file" class="visually-hidden">
   </div>
-  <p class="note" style="margin-top:.5rem">CSV columns: index, key name, secret key (extra columns ignored). A header
-    row is optional. "Load CSV…" (laptop) fills the box above with the file.</p>
+  <p class="note" style="margin-top:.5rem">A CSV can have its columns in any order, for example index, Student,
+    key_name, secret_key. The page guesses which column is the name and which is the key; check its guess in the
+    two boxes that appear, and change them if needed. "Load CSV…" (laptop) fills the box above with the file.</p>
+
+  <div id="cols" hidden>
+    <label>Name shown above each code <select id="labelCol"></select></label>
+    <label>API key <select id="keyCol"></select></label>
+  </div>
 
   <div id="status"></div>
   <div id="err" role="alert"></div>
@@ -2539,21 +2568,66 @@
       return rows;
     }
 
-    // Returns {entries:[{index,name,key}], skipped:[rowNumbers]}.
-    function parseKeyList(text) {
+    // Keys look like "sk-or-v1-…" (OpenRouter) or are another long string with no spaces.
+    function looksLikeKey(s) { s = (s || '').trim(); return /^sk-\S{6,}$/.test(s) || /^\S{24,}$/.test(s); }
+    function countWhere(rows, c, test) {
+      return rows.filter(function (r) { return test((r[c] || '').trim()); }).length;
+    }
+
+    // Reads pasted or loaded CSV text. Returns {rows: data rows, head: header cells or null, ncol, guess}.
+    // guess = {key, label, index}: column numbers from 0; -1 means none.
+    function readTable(text) {
       if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);               // strip BOM (Excel)
       var first = text.split(/\r?\n/)[0], delim = ',', best = (first.match(/,/g) || []).length;
       [';', '\t'].forEach(function (d) {                                      // some locales export ; or tab
         var n = first.split(d).length - 1; if (n > best) { best = n; delim = d; }
       });
-      var rows = parseCSV(text, delim), entries = [], skipped = [], offset = 0;
-      if (rows.length && !/^\d+$/.test(rows[0][0].trim())) { rows.shift(); offset = 1; }   // header row
+      var rows = parseCSV(text, delim), head = null;
+      if (rows.length) {
+        // A header row has no key in it. If no row has anything key-like, fall back to: header if the first cell is not a number.
+        var anyKeys = rows.some(function (r) { return r.some(looksLikeKey); });
+        var isHead = anyKeys ? !rows[0].some(looksLikeKey) : !/^\d+$/.test(rows[0][0].trim());
+        if (isHead) head = rows.shift();
+      }
+      var ncol = head ? head.length : 0;
+      rows.forEach(function (r) { ncol = Math.max(ncol, r.length); });
+      return { rows: rows, head: head, ncol: ncol, guess: guessColumns(rows, head, ncol) };
+    }
+
+    function guessColumns(rows, head, ncol) {
+      var names = (head || []).map(function (h) { return h.trim().toLowerCase(); });
+      function find(re, not) {
+        for (var c = 0; c < names.length; c++) if (c !== not && re.test(names[c])) return c;
+        return -1;
+      }
+      // Key: the column with the most key-like cells; else a column titled key/secret/token; else the third column.
+      var key = -1, most = 0, c, n;
+      for (c = 0; c < ncol; c++) { n = countWhere(rows, c, looksLikeKey); if (n > most) { most = n; key = c; } }
+      if (key < 0) key = find(/secret|token|api.?key/);
+      if (key < 0) key = Math.max(0, Math.min(2, ncol - 1));
+      // Label: a Student column; else a name/label/team column; else the first column of words that is not the key.
+      var label = find(/student/, key);
+      if (label < 0) label = find(/name|label|alias|team/, key);
+      for (c = 0; label < 0 && c < ncol; c++) {
+        if (c !== key && countWhere(rows, c, function (s) { return s && !/^\d+$/.test(s); }) > rows.length / 2) label = c;
+      }
+      // Index: a column titled index/#/id, or a first column of whole numbers.
+      var index = find(/^(index|#|no\.?|number|id)$/, key);
+      if (index < 0 && key !== 0 && rows.length && countWhere(rows, 0, function (s) { return /^\d+$/.test(s); }) === rows.length) index = 0;
+      return { key: key, label: label, index: index };
+    }
+
+    // Returns {entries:[{index,name,key}], skipped:[row indexes with no key], odd: keys that do not look like keys}.
+    function entriesFrom(rows, cols) {
+      var entries = [], skipped = [], odd = 0;
       rows.forEach(function (r, n) {
-        var key = (r[2] || '').trim();
-        if (r.length < 3 || !key) { skipped.push(r[0].trim() || ('#' + (n + 1))); return; }
-        entries.push({ index: r[0].trim(), name: r[1].trim(), key: key });
+        var key = (r[cols.key] || '').trim(), idx = cols.index >= 0 ? (r[cols.index] || '').trim() : '';
+        var index = idx || String(n + 1);
+        if (!key) { skipped.push(index); return; }
+        if (!looksLikeKey(key)) odd++;
+        entries.push({ index: index, name: cols.label >= 0 ? (r[cols.label] || '').trim() : '', key: key });
       });
-      return { entries: entries, skipped: skipped, header: offset === 1 };
+      return { entries: entries, skipped: skipped, odd: odd };
     }
     // PARSE-END
 
@@ -2565,6 +2639,9 @@
       var nav = document.getElementById('nav'), prev = document.getElementById('prev');
       var next = document.getElementById('next'), pos = document.getElementById('pos');
       var list = [], cur = 0;
+      var colsBox = document.getElementById('cols'), keyCol = document.getElementById('keyCol'), labelCol = document.getElementById('labelCol');
+      // chosen: the columns in use ({sig, key, label}). A hand-picked choice is kept while the header row stays the same.
+      var chosen = null;
       var pdfBtn = document.getElementById('pdf'), pdfOut = document.getElementById('pdfout'), pdfLink = document.getElementById('pdflink'), pdfUrl = null;
 
       function clearPdf() {
@@ -2691,28 +2768,67 @@
         draw(e.key);
       }
 
+      // Column title for the pickers and messages: the header cell, or "Column 3" with no header row.
+      function colTitle(tbl, c) {
+        var h = tbl.head && tbl.head[c] ? tbl.head[c].trim() : '';
+        return h || 'Column ' + (c + 1);
+      }
+      // A short example from the column, so the teacher can tell columns apart. Keys are cut short.
+      function colSample(tbl, c) {
+        for (var i = 0; i < tbl.rows.length; i++) {
+          var v = (tbl.rows[i][c] || '').trim();
+          if (v) return looksLikeKey(v) ? v.slice(0, 10) + '…' : (v.length > 24 ? v.slice(0, 24) + '…' : v);
+        }
+        return 'empty';
+      }
+      function fillPickers(tbl) {
+        function opts(sel, withNone) {
+          sel.textContent = '';
+          if (withNone) sel.add(new Option('None (show the row number)', '-1'));
+          for (var c = 0; c < tbl.ncol; c++) sel.add(new Option(colTitle(tbl, c) + ' (e.g. ' + colSample(tbl, c) + ')', String(c)));
+        }
+        opts(labelCol, true); opts(keyCol, false);
+        labelCol.value = String(chosen.label); keyCol.value = String(chosen.key);
+        colsBox.hidden = false;
+      }
+
       // One path for typed, pasted and file-loaded text.
-      // One line = one key. More than one line = CSV list (index, key name, secret key).
+      // One line = one key. More than one line = a CSV list, read with the columns chosen above it.
       function render() {
         // Pasted keys often carry a trailing newline or spaces; strip them so the QR matches the key exactly.
         var key = box.value.trim();
         list = []; cur = 0; err.textContent = ''; warn.textContent = ''; status.textContent = ''; reset();
-        document.body.classList.remove('listmode'); clearPdf();
+        document.body.classList.remove('listmode'); clearPdf(); colsBox.hidden = true;
         if (!key) return;
         if (!/\n|\r/.test(key)) { draw(key); return; }
-        var res = parseKeyList(key);
+        var tbl = readTable(key);
+        if (!tbl.rows.length) { err.textContent = 'No rows found under the header row.'; return; }
+        var sig = tbl.head ? tbl.head.join('\u0001') : 'columns:' + tbl.ncol;
+        if (!chosen || chosen.sig !== sig) chosen = { sig: sig, key: tbl.guess.key, label: tbl.guess.label };
+        fillPickers(tbl);
+        var keyName = '"' + colTitle(tbl, chosen.key) + '"';
+        var res = entriesFrom(tbl.rows, { key: chosen.key, label: chosen.label, index: tbl.guess.index });
         if (!res.entries.length) {
-          err.textContent = 'No usable rows found. Each row needs an index, a key name, and a key in the first three columns.';
+          err.textContent = 'The ' + keyName + ' column is empty. Choose the column that holds the API keys.';
           return;
         }
         list = res.entries; showList();
         document.body.classList.add('listmode'); pdfBtn.hidden = false;
         var last = list[list.length - 1];
-        status.textContent = 'Read ' + list.length + ' key' + (list.length === 1 ? '' : 's') + (res.header ? ' (header row skipped)' : '') +
+        status.textContent = 'Read ' + list.length + ' key' + (list.length === 1 ? '' : 's') + (tbl.head ? ' (header row skipped)' : '') +
           '. Last one read: index ' + last.index + ', ' + (last.name || '(no name)') + '. Check that matches the last row you copied.';
-        if (res.skipped.length) warn.textContent = 'Skipped ' + res.skipped.length + ' row(s) with fewer than 3 columns or an empty key (index ' + res.skipped.join(', ') + ').';
+        var w = [];
+        if (res.odd) w.push(res.odd + ' of ' + list.length + ' values in the ' + keyName + ' column do not look like API keys (OpenRouter keys start with sk-). Check the "API key" choice above.');
+        if (res.skipped.length) w.push('Skipped ' + res.skipped.length + ' row(s) with an empty key (index ' + res.skipped.join(', ') + ').');
+        warn.textContent = w.join(' ');
       }
 
+      function pickColumns() {
+        chosen = { sig: chosen.sig, key: parseInt(keyCol.value, 10), label: parseInt(labelCol.value, 10) };
+        render();
+      }
+      keyCol.addEventListener('change', pickColumns);
+      labelCol.addEventListener('change', pickColumns);
       box.addEventListener('input', render);
       // After a paste, drop the on-screen keyboard so the code and arrows are visible.
       box.addEventListener('paste', function () {
@@ -2723,11 +2839,11 @@
       next.addEventListener('click', function () { step(1); });
       // Laptop: left/right arrow keys step too (ignored while typing in the box).
       document.addEventListener('keydown', function (e) {
-        if (e.target === box) return;
+        if (e.target === box || e.target.tagName === 'SELECT') return;
         if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
       });
       document.getElementById('clear').addEventListener('click', function () {
-        box.value = ''; file.value = ''; render(); box.focus();
+        box.value = ''; file.value = ''; chosen = null; render(); box.focus();
       });
       // Keyboard access for the label-as-button (mouse/touch use the native label→input link).
       document.getElementById('load').addEventListener('keydown', function (e) {
