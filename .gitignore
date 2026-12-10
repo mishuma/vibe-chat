@@ -3,5 +3,6 @@ node_modules/
 .AppleDouble
 .LSOverride
 ._*
-vibe-chat-workshop.zip
+# The zip is kept in install/ (tracked); ignore a stray copy at the top level.
+/vibe-chat-workshop.zip
 setup-report.txt

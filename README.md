@@ -12,7 +12,7 @@ Open `vibe-chat.html` in Chrome or Edge. No server, no install. Camera QR scanni
   npm install --no-save jsdom@26
   node test.js && node dashboard/cost-board.test.js && node tools/qr-key.test.js && node test-voice.js && node test-artifacts.js && node test-saving.js && node test-credit.js
   ```
-- Rebuild the zip after changing `vibe-chat.html` or `install/`: `bash install/build-zip.sh`.
+- Rebuild the zip after changing `vibe-chat.html` or `install/`: `bash install/build-zip.sh`, then commit `install/vibe-chat-workshop.zip` with your changes.
 
 ## Repo layout
 | Path | What it is |
@@ -23,7 +23,7 @@ Open `vibe-chat.html` in Chrome or Edge. No server, no install. Camera QR scanni
 | `install/` | Pre-workshop setup scripts for students' laptops (`setup-windows.cmd`, `setup-mac.sh`) and `SETUP.txt`, the plain-language instructions to send with them. |
 | `dashboard/` | `cost-board.html`, the instructor projector view, and its tests. |
 | `tools/` | `qr-key.html`, which turns API keys into QR codes for students to scan. See `tools/README.md`. |
-| `vibe-chat-workshop.zip` | Distributable bundle: the app plus the install scripts. Git-ignored; rebuild it with `bash install/build-zip.sh` after changing `vibe-chat.html` or `install/`. |
+| `install/vibe-chat-workshop.zip` | Distributable bundle: the app plus the install scripts. Rebuild it with `bash install/build-zip.sh` after changing `vibe-chat.html` or `install/`, and commit it with those changes. |
 
 ## Before a workshop
 1. Send students `SETUP.txt` and the zip (or the `install/` scripts plus `vibe-chat.html`). They run the setup script, which checks browser, camera and access to openrouter.ai, and copies the app into a folder.

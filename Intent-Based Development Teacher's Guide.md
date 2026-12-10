@@ -79,11 +79,11 @@ Complete the text in [FILL IN: ...] brackets before class. Items marked [TO CONF
 * **dashboard/cost-board.html**: shows on the main screen how much money each team's OpenRouter key has left, one key at a time or for the whole class (section 3).
 * **token-usage-tracker**: an optional skill for Claude Code (Appendix A).
 * **Activity guides**: a Teacher's Guide and Student Guide pair for each activity (section 5).
-* **Source code**: <https://github.com/mishuma/vibe-chat>. All of the files above are in it, at the paths shown. vibe-chat-workshop.zip is not stored in the repository; build it with install/build-zip.sh.
+* **Source code**: <https://github.com/mishuma/vibe-chat>. All of the files above are in it, at the paths shown. vibe-chat-workshop.zip is in the install folder; rebuild it with install/build-zip.sh.
 
 **Teacher Note: Technical detail (optional)**
 
-vibe-chat.html is the only source file; edit it directly. The simulated-browser checks are listed in README.md: run npm install --no-save jsdom@26 once, then the five test files with node. After changing vibe-chat.html or anything in install/, run bash install/build-zip.sh to rebuild vibe-chat-workshop.zip. The QR reader is the jsQR library with its Japanese Kanji table removed, which does not affect API-key QR codes.
+vibe-chat.html is the only source file; edit it directly. The simulated-browser checks are listed in README.md: run npm install --no-save jsdom@26 once, then the five test files with node. After changing vibe-chat.html or anything in install/, run bash install/build-zip.sh to rebuild install/vibe-chat-workshop.zip, and commit the zip with your changes. The QR reader is the jsQR library with its Japanese Kanji table removed, which does not affect API-key QR codes.
 
 #### Teacher Note: Pre-workshop checklist
 
