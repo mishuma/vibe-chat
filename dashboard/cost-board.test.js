@@ -16,6 +16,7 @@ const reply=s=>s==='sk-or-v1-maya'?{data:{label:'sk-or-v1-may...aya',limit:5,lim
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://localhost/',pretendToBeVisual:true,
   beforeParse(w){
     w.localStorage.setItem('cb_mgmt','sk-or-v1-old-management-key');
+    w.localStorage.setItem('cb_dwell','15'); w.localStorage.setItem('cb_include_all','1'); // saved by the old cycling
     w.addEventListener('error',e=>errs.push(e.message));
     w.fetch=async(url,opts)=>{ url=String(url); const auth=opts&&opts.headers&&opts.headers.Authorization; calls.push({url,auth});
       if(url.includes('frankfurter')) return mode==='ratefail' ? {ok:false,status:500,json:async()=>({})}
@@ -38,6 +39,8 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   ok(!$('setup').hidden && $('board').hidden,'starts on setup screen');
   ok(w.localStorage.getItem('cb_mgmt')===null,'a management key saved by an older version is deleted');
   ok(!w.document.getElementById('mgmt'),'no management key box');
+  ok(w.localStorage.getItem('cb_dwell')===null && w.localStorage.getItem('cb_include_all')===null,'choices saved by the old cycling are deleted');
+  ok(['cycleBtn','dwellSel','includeAll','allBtn','pauseBtn'].every(id=>!$(id)),'no cycling controls');
 
   // CSV reading
   const parse=ev('parseKeyList');
@@ -185,7 +188,7 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   $('langBtn').click();
   ok(root.dir==='rtl' && $('langSel').value==='he' && $('langBtn').textContent==='English · $' && $('heroLabel').textContent==='כסף שנשאר במפתח','board button switches to Hebrew');
   ok($('curSel').value==='ILS' && /₪/.test($('heroValue').textContent) && /19\.1876/.test($('heroValue').textContent),'board button also switches to shekels (4.7969 USD x 4)');
-  ok(ev('state.startTime')===start0 && $('tClass').textContent.includes(ev('money(cur().lastUsage-cur().startUsage)')),'class count kept across language switch');
+  ok(ev('state.startTime')===start0 && $('tClass').textContent.includes(ev('money(firstTrack().lastUsage-firstTrack().startUsage)')),'class count kept across language switch');
   w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ך',code:'KeyL'}));
   ok(root.dir==='ltr' && $('langBtn').textContent==='עברית · ₪' && w.localStorage.getItem('cb_lang')==='en','L shortcut (Hebrew layout) switches back to English');
   ok($('curSel').value==='USD' && $('heroValue').textContent==='$4.7969' && $('rateNote').textContent==='','L shortcut also switches back to dollars');
@@ -196,79 +199,25 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   ok(/\$/.test($('heroValue').textContent) && $('rateNote').textContent==='אין עדיין שער חליפין, ולכן הסכומים מוצגים בדולרים','no rate: dollars shown with Hebrew explanation');
   mode='ok'; ev('ilsPerUsd=4'); $('langBtn').click();
 
-  // Cycle mode: every accepted key (the refused one is left out)
+  // Single mode: no position line, and Space and the arrows do nothing
   ev('stopBoard()'); await sleep(20);
-  $('includeAll').checked=false; // these cycle tests cover keys only; Entire Class is tested below
-  change('dwellSel','15'); $('cycleBtn').click();
-  ok(!$('board').hidden && $('keyName').textContent==='Maya Cohen' && $('posLine').textContent==='key 1 of 3','cycle: starts on the first key, shows position, skips the refused key');
-  ok(!$('pauseBtn').hidden && ev('state.dwell')===15 && w.localStorage.getItem('cb_dwell')==='15','cycle: pause button shown, delay applied and remembered');
+  row('Tan, Omar').click();
+  ok(ev('state.mode')==='single' && $('posLine').textContent==='' && $('groupBtn').hidden && $('unitBtn').hidden,'single mode: no position, no chart buttons');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',code:'ArrowRight'}));
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:' ',code:'Space'}));
+  ok($('keyName').textContent==='Tan, Omar' && errs.length===0,'arrows and Space do nothing');
+  ev('stopBoard()'); await sleep(20);
 
-  // Off-screen key spends: tracked, no flash on the key being shown
+  // Chart: every ticked key is checked each time; one key failing does not stop the board
+  await paste(CSV);
+  $('chartBtn').click();
   const n2=calls.length; usage['sk-or-v1-omar']=0.35; await ev('poll()');
-  ok(calls.length-n2===3,'cycle: one request per key per check');
-  ok($('tClass').textContent==='$0.0000' && $('flash').textContent==='','cycle: off-screen spend does not change the key on screen');
-  ev('stepKey(1)');
-  ok($('keyName').textContent==='Tan, Omar' && $('tClass').textContent==='$0.0500' && $('tLast').textContent==='$0.0500','cycle: next key shows its own class total');
-
-  // One key failing does not stop the board: it keeps its last values while the others update
+  ok(calls.length-n2===3,'chart: one request per key per check, refused key left out');
   ev('state.track[1].entry={...state.track[1].entry, secret:"sk-or-v1-unknown"}');
   usage['sk-or-v1-maya']=0.2131; await ev('poll()');
-  ok(!$('status').classList.contains('stale') && ev('pollTimer')!==null && $('tClass').textContent==='$0.0500','cycle: one key failing keeps the board live and keeps that key\'s values');
-  ok(ev('state.track[0].lastUsage')===0.2131,'cycle: the other keys keep updating');
-  ev('state.track[1].entry={...state.track[1].entry, secret:"sk-or-v1-omar"}');
-
-  // Automatic advance, pause, Space, arrows
-  ev('state.dwell=0.05; restartCycle()'); await sleep(90);
-  ok(ev('state.idx')!==1,'cycle: advances automatically after the delay');
-  ev('togglePause()'); const idxP=ev('state.idx'); await sleep(150);
-  ok(ev('state.idx')===idxP && ev('cycleTimer')===null && /paused/.test($('posLine').textContent) && $('pauseBtn').textContent==='Resume','cycle: pause holds the current key');
-  ev('state.dwell=1000');
-  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:' ',code:'Space'}));
-  ok(!ev('state.paused') && ev('cycleTimer')!==null,'Space resumes cycling');
-  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',code:'ArrowRight'}));
-  ok(ev('state.idx')===(idxP+1)%3,'→ shows the next key in English');
-  change('langSel','he');
-  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',code:'ArrowLeft'}));
-  ok(ev('state.idx')===(idxP+2)%3 && /מפתח \d מתוך 3/.test($('posLine').textContent),'← shows the next key in Hebrew; position translated');
-  change('langSel','en');
-
-  // Leaving cycle mode stops its timer; single mode hides the pause button
-  ev('stopBoard()'); await sleep(20);
-  ok(ev('cycleTimer')===null,'stopping the board stops cycling');
-  row('Tan, Omar').click();
-  ok($('pauseBtn').hidden && ev('state.mode')==='single' && $('keyName').textContent==='Tan, Omar' && $('posLine').textContent==='','single mode: pause button hidden, no position');
-  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',code:'ArrowRight'}));
-  ok($('keyName').textContent==='Tan, Omar','arrows do nothing in single mode');
-
-  // Delay choices start at 1 second; no timer bar under the key name
-  ok([...$('dwellSel').options].map(o=>o.value).join()==='1,2,3,5,10,15,30,60' && $('dwellSel').options[0].textContent==='1 second','delay choices start at 1 second');
-  ok(!w.document.getElementById('cycleBar') && !w.document.getElementById('cycleWrap'),'no timer bar under the key name');
-
-  // Entire Class in the cycle, with only limited keys loaded (Maya 0.2131 of 5, Omar 0.35 of 1)
-  ev('stopBoard()'); await sleep(20);
-  await paste(CSV.split('\r\n').slice(0,3).join('\n'));
-  $('includeAll').checked=true;
-  change('dwellSel','1'); $('cycleBtn').click();
-  ok(ev('state.ids').join()==='__all__,0,1' && $('keyName').textContent==='Entire Class' && /key 1 of 3/.test($('posLine').textContent),'Entire Class is first in the cycle');
-  ok($('heroLabel').textContent==='Money left for the entire class' && $('heroValue').textContent==='$5.4369','Entire Class: money left is the sum of key balances');
-  ok(w.localStorage.getItem('cb_include_all')==='1' && ev('state.dwell')===1,'Entire Class choice and 1-second delay applied');
-  ev('togglePause()'); // hold on Entire Class
-  usage['sk-or-v1-maya']=0.2631; await ev('poll()'); await sleep(5);
-  usage['sk-or-v1-omar']=0.37; await ev('poll()');
-  ok($('tClass').textContent==='$0.0700','Entire Class: class total adds every key');
-  ok($('flash').textContent==='+$0.0200' && $('tLast').textContent==='$0.0200' && /· Tan, Omar$/.test($('tLastSub').textContent),'Entire Class: flashes any key\'s spend and names who spent last');
-  change('langSel','he');
-  ok($('keyName').textContent==='כל הכיתה' && $('heroLabel').textContent==='כסף שנשאר לכל הכיתה','Entire Class: Hebrew name and label');
-  change('langSel','en');
-
-  // Entire Class only, with a key that has no limit: shows total spent, no rotation
-  ev('stopBoard()'); await sleep(20);
-  await paste(CSV);
-  $('allBtn').click();
-  ok(ev('state.ids').join()==='__all__' && ev('cycleTimer')===null && $('pauseBtn').hidden && $('posLine').textContent==='','Entire Class only: no rotation, no pause button, no position');
-  ok($('heroLabel').textContent==='Money the entire class has spent' && $('heroValue').textContent==='$2.6331' && /not every key has a spending limit/.test($('heroPlain').textContent),'Entire Class with an unlimited key shows total spent');
-  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',code:'ArrowRight'}));
-  ok($('keyName').textContent==='Entire Class','arrows do nothing with Entire Class only');
+  ok(!$('status').classList.contains('stale') && ev('pollTimer')!==null && ev('state.track[1].lastUsage')===0.35,'chart: one key failing keeps the board live and keeps that key\'s values');
+  ok(ev('state.track[0].lastUsage')===0.2131,'chart: the other keys keep updating');
+  usage['sk-or-v1-maya']=0.2631; usage['sk-or-v1-omar']=0.37;   // the key list re-checks every key on the way back
   ev('stopBoard()'); await sleep(20);
 
   // Tick boxes: one per accepted key, ticked by default; the refused key's box is disabled
@@ -316,14 +265,67 @@ const change=(id,v)=>{ $(id).value=v; $(id).dispatchEvent(new w.Event('change'))
   ok(/not every key has a spending limit/.test($('cTotalSub').textContent),'cohort total with an unlimited key: no credit-left line');
   ev('stopBoard()'); await sleep(20);
 
-  // Ticks also apply to cycling; nothing ticked is refused with a message
-  boxOf('Maya Cohen').click();
-  $('includeAll').checked=false; $('cycleBtn').click();
-  ok(ev('state.ids').join()==='1,2','cycling skips unticked students');
-  ev('stopBoard()'); await sleep(20);
+  // Nothing ticked is refused with a message
   $('tickNoneBtn').click(); $('chartBtn').click();
   ok($('board').hidden && /Tick at least one student/.test($('setupMsg').textContent),'nothing ticked: chart does not start, message shown');
   $('tickAllBtn').click();
+
+  // ---- Teams ----
+  // Team numbers in column B. Team 3's only key is refused, so team 3 has no member to show.
+  const TCSV=['index,Team,Student,key_name,secret_key',
+    '1,2,Maya Cohen,Student 1,sk-or-v1-maya',
+    '2,1,"Tan, Omar",Student 2,sk-or-v1-omar',
+    '3,2,No Limit,Student 3,sk-or-v1-nolim',
+    '4,3,Gone,Student 4,sk-or-v1-gone'].join('\n');
+  const tp=parse(TCSV);
+  ok(tp.map(e=>e.team).join()==='2,1,2,3' && tp[0].name==='Maya Cohen','CSV: team from the Team column');
+  ok(parse('index,,Student,secret_key\n1,4,Maya,sk-or-v1-x')[0].team==='4','CSV: column B holding numbers is the team even without a Team header');
+  ok(parse(CSV).every(e=>e.team===''),'CSV: no team when column B is the student name');
+  const tn=parse('index,team_name,Student,secret_key\n1,Red,Maya,sk-or-v1-x')[0];
+  ok(tn.team==='Red' && tn.name==='Maya','CSV: a "team_name" column is the team, not the student name');
+  ok(parse('1,2,Maya,sk-or-v1-x')[0].team==='','CSV without a header row: no team');
+
+  await paste(TCSV);
+  ok(/· Team 2$/.test(row('Maya Cohen').querySelector('.pickBox').textContent),'key list shows each student\'s team');
+  $('chartBtn').click();
+  ok(!$('groupBtn').hidden && $('groupBtn').textContent==='Show teams' && ev('chartGroup')==='student','chart: Show teams button when the CSV has teams');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ע',code:'KeyG'}));
+  ok(cells('.cName').map(n=>n.textContent).join('|')==='▸Team 1|▸Team 2' && $('posLine').textContent==='2 teams · 3 students','G: one row per team in team order; a team with no member is left off');
+  ok(cells('.cVal span:first-child').map(n=>n.textContent).join('|')==='42%|$2.2631' && $('cAxisTitle').textContent==='Share of each team’s limits used','teams: % of the team\'s limits, or the amount when not every key has a limit');
+  ok(w.localStorage.getItem('cb_chart_group')==='team' && $('groupBtn').textContent==='Show students','grouping remembered; button switches back');
+  ok(cells('.cToggle').every(b=>b.getAttribute('aria-expanded')==='false'),'teams start closed');
+
+  // The disclosure triangle opens a team to show its students under it
+  const toggleOf=team=>cells('.cToggle').find(b=>b.dataset.team===team);
+  toggleOf('2').click();
+  ok(cells('.cName').map(n=>n.textContent).join('|')==='▸Team 1|▸Team 2|Maya Cohen|No Limit' && cells('.cName.member').length===2,'opening a team lists its students under it');
+  ok(toggleOf('2').getAttribute('aria-expanded')==='true' && w.document.activeElement===toggleOf('2'),'open team marked expanded; keyboard focus stays on it');
+  usage['sk-or-v1-maya']=0.3131; await ev('poll()');
+  const tpl=cells('.cPlus').map(n=>n.textContent);
+  ok(tpl[1]==='+$0.0500' && tpl[2]==='+$0.0500' && tpl[0]==='' && tpl[3]==='','new spending shows beside the student and their team');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'פ',code:'KeyP'}));
+  ok(cells('.cVal span:first-child').map(n=>n.textContent).join('|')==='$0.4200|$2.3131|$0.3131|$2.0000' && $('cAxisTitle').textContent==='Amount each team has spent','teams in amounts');
+  change('langSel','he');
+  ok(cells('.cName').map(n=>n.textContent)[1]==='▸צוות 2' && /צוותים/.test($('posLine').textContent),'teams in Hebrew');
+  change('langSel','en');
+  toggleOf('2').click();
+  ok(cells('.cName').length===2,'closing a team hides its students');
+
+  // A team whose every student is unticked is left off
+  ev('stopBoard()'); await sleep(20);
+  boxOf('Tan, Omar').click(); $('chartBtn').click();
+  ok(ev('chartGroup')==='team' && cells('.cName').map(n=>n.textContent).join('|')==='▸Team 2' && $('posLine').textContent==='1 team · 2 students','chart opens in teams; team with no ticked student left off');
+  ev('stopBoard()'); await sleep(20);
+  $('tickAllBtn').click();
+  row('Maya Cohen').click();
+  ok($('keyName').textContent==='Maya Cohen' && $('posLine').textContent==='Team 2','single student shows their team');
+
+  // A CSV without teams: no Show teams button, even if teams were used last
+  ev('stopBoard()'); await sleep(20);
+  await paste(CSV); $('chartBtn').click();
+  ok($('groupBtn').hidden && ev('chartGroup')==='student' && cells('.cName').length===3,'no team column: students only');
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ע',code:'KeyG'}));
+  ok(ev('chartGroup')==='student','G does nothing without teams');
 
   ok(errs.length===0,'no script errors during run '+errs.join('|'));
   ev('clearInterval(pollTimer)'); w.close();

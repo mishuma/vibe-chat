@@ -59,9 +59,9 @@
   /* Key name is large so the student using that key can read it from the back of the room. */
   /* The largest text scales with height as well as width so the board fits 720p projectors without scrolling. */
   #keyName{font-size:clamp(32px,min(6vw,9vh),120px);font-weight:800;line-height:1.1;color:var(--fg);max-width:94vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cycleBox{margin-top:16px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px}
-  .cycleTitle{font-weight:600}
-  .cycleBox label{margin-top:8px!important;font-weight:400!important}
+  .optBox{margin-top:16px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px}
+  .optTitle{font-weight:600}
+  .optBox label{margin-top:8px!important;font-weight:400!important}
   #status{display:flex;align-items:center;gap:.4em;white-space:nowrap}
   #status::before{content:"";width:.6em;height:.6em;border-radius:50%;background:var(--good)}
   #status.stale::before{background:var(--bad)}
@@ -113,13 +113,20 @@
   .cAxis{position:relative;align-self:start;height:1.6em;font-size:clamp(12px,1.2vw,20px);color:var(--muted)}
   .cTick{position:absolute;top:.2em;transform:translateX(-50%);white-space:nowrap;unicode-bidi:isolate}
   [dir=rtl] .cTick{transform:translateX(50%)}
+  .cToggle{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.35em;border-radius:4px}
+  .cToggle:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .tri{display:inline-block;font-size:.9em;transition:transform .2s ease}
+  [dir=rtl] .tri{transform:scaleX(-1)}
+  .cToggle[aria-expanded=true] .tri{transform:rotate(90deg)}
+  .cName.member{font-weight:400;font-size:clamp(12px,min(1.5vw,2.8vh),28px);padding-inline-start:1.6em;color:var(--muted)}
+  #keyList .team{color:var(--muted);font-weight:400}
   #keyList .pickBox{display:flex;gap:10px;align-items:center;flex:1;min-width:0}
   #keyList input[type=checkbox]{width:1.2em;height:1.2em;flex:none;cursor:pointer}
   .tickRow{display:flex;gap:8px;margin-top:6px}
   .tickRow button{padding:4px 10px;font-size:14px}
 
   @media (max-width:700px){ .tiles,.settings,#chartView{grid-template-columns:1fr} }
-  @media (prefers-reduced-motion:reduce){ #flash.show,.cPlus.show{animation:none;opacity:1} #bar,.cBar{transition:none} }
+  @media (prefers-reduced-motion:reduce){ #flash.show,.cPlus.show{animation:none;opacity:1} #bar,.cBar,.tri{transition:none} }
 </style>
 </head>
 <body>
@@ -171,29 +178,10 @@
       <button id="tickNoneBtn" data-t="tickNone"></button>
     </div>
     <ul id="keyList"></ul>
-    <div class="cycleBox">
-      <div class="cycleTitle" data-t="chartBoxTitle"></div>
+    <div class="optBox">
+      <div class="optTitle" data-t="chartBoxTitle"></div>
       <p class="hint" data-t="chartHint"></p>
       <div class="row"><button id="chartBtn" class="primary" data-t="chartBtn"></button></div>
-    </div>
-    <div class="cycleBox">
-      <div class="cycleTitle" data-t="cycleLabel"></div>
-      <label for="dwellSel" data-t="dwellLabel"></label>
-      <select id="dwellSel">
-        <option value="1"></option>
-        <option value="2"></option>
-        <option value="3"></option>
-        <option value="5"></option>
-        <option value="10" selected></option>
-        <option value="15"></option>
-        <option value="30"></option>
-        <option value="60"></option>
-      </select>
-      <label class="check"><input id="includeAll" type="checkbox" checked> <span data-t="includeAll"></span></label>
-      <div class="row">
-        <button id="cycleBtn" class="primary" data-t="cycleBtn"></button>
-        <button id="allBtn" data-t="allOnlyBtn"></button>
-      </div>
     </div>
     <label for="pollSel" data-t="pollLabel"></label>
     <select id="pollSel">
@@ -207,13 +195,14 @@
   <!-- Instructor notes stay in English in every UI language. -->
   <details lang="en" dir="ltr">
     <summary>For instructors: how this works</summary>
-    <p>Load a CSV with a header row and one row per student, for example <code>index,Student,key_name,secret_key</code>, or paste a single key. The name shown on the board comes from the "Student" column (or, if there is none, a column with "name" in its header). The key is the cell that starts with <code>sk-</code>. Names may contain commas if they are in quotes.</p>
+    <p>Load a CSV with a header row and one row per student, for example <code>index,Team,Student,key_name,secret_key</code>, or paste a single key. The name shown on the board comes from the "Student" column (or, if there is none, a column with "name" in its header). The key is the cell that starts with <code>sk-</code>. Names may contain commas if they are in quotes. The team comes from a column headed "Team" or "Group"; if there is none, column B is used when it holds only numbers. A team number such as <code>3</code> is shown as "Team 3"; a team name is shown as written. The Team column is optional.</p>
     <p>The page checks each key with <code>GET https://openrouter.ai/api/v1/key</code>, the same free check the vibe-chat app makes, and shows the key's <code>usage</code> (dollars spent, all time) and <code>limit_remaining</code> (dollars left, if the key has a credit limit). The check uses no tokens and never changes a key. Keys stay in this browser tab and are never shown on screen. The paste box shows dots instead of the text in Chrome, Edge and Safari, but not in Firefox, so paste before you turn on the projector. Keys are saved on this computer only if you tick "Remember". "This class" counts from the moment the board opened. Each jump in spending is usually one AI request, but if several requests land between checks they show as one jump. OpenRouter can take a few seconds to record a request's cost.</p>
     <p>Why not a management key? OpenRouter refuses management keys sent from a web page, because a management key can create and delete every key in the account. So the board reads each student key instead. Keep the CSV somewhere safe, outside any shared folder: OpenRouter shows a key's full secret only once, when the key is created.</p>
     <p>OpenRouter bills in US dollars. In shekels, the board converts with the rate shown at the bottom of the screen: the European Central Bank rate from frankfurter.dev, fetched when you choose shekels or click "Get today's rate", or a rate you type in yourself. The Hebrew interface turns the layout right-to-left; these notes stay in English.</p>
-    <p>The tick boxes in the key list choose which students the class chart, the cycle and "Entire Class" include (for example, untick a spare key). The choice is remembered by name on this computer. "Show class chart" puts every ticked student on one screen: the cohort's total spending (all time), what it has spent this class, and the last AI request on the left; one bar per student on the right. Each bar shows either the share of that key's credit limit used or the amount spent; press <b>P</b> or the button at the bottom to switch. Bar color is the share of the limit used, from green (little used) to red (limit reached), the same scale students see on their spend bar in vibe-chat; blue means the key has no limit. The value beside each bar always gives the number, so the colors are never the only way to read it. When a student's key spends, the amount appears briefly next to their bar.</p>
-    <p>Other ways to show keys: click one key to show only that key, or use "Cycle through every key" to show each ticked key in turn for the chosen number of seconds (1 to 60). Keys OpenRouter did not accept (deleted, disabled or mistyped) are greyed out and left out. "Entire Class" adds up every ticked key that loaded: it can be part of the cycle (shown first) or shown on its own with "Show Entire Class only". It shows money left only when every key has a spending limit; otherwise it shows the total spent. While cycling, every key is checked each time (one request per key), so every key's "this class" total stays correct even while it is off screen. With a large class, choose a longer check interval if OpenRouter reports too many requests.</p>
-    <p>Keyboard on the board: <b>F</b> full screen, <b>P</b> percent/amount on the class chart, <b>Space</b> pause/resume cycling, <b>←</b>/<b>→</b> previous/next key while cycling, <b>T</b> light/dark, <b>L</b> switches between English with dollars and Hebrew with shekels (the class count keeps running), <b>Esc</b> or <b>K</b> back to key list. The keys work with a Hebrew keyboard layout too.</p>
+    <p>The tick boxes in the key list choose which students the class chart includes (for example, untick a spare key). The choice is remembered by name on this computer. "Show class chart" puts every ticked student on one screen: the cohort's total spending (all time), what it has spent this class, and the last AI request on the left; one bar per student on the right. Each bar shows either the share of that key's credit limit used or the amount spent; press <b>P</b> or the button at the bottom to switch. Bar color is the share of the limit used, from green (little used) to red (limit reached), the same scale students see on their spend bar in vibe-chat; blue means the key has no limit. The value beside each bar always gives the number, so the colors are never the only way to read it. When a student's key spends, the amount appears briefly next to their bar.</p>
+    <p>Teams: if the CSV has a team column, press <b>G</b> or "Show teams" to show one bar per team instead of one per student. A team's bar adds up its ticked students. In "% of limit" it shows the share of the team's combined limits used, which needs every member's key to have a limit; otherwise the team shows its amount. A team with no ticked student is left off. Click a team's name (or its ▸ arrow) to show or hide its students under it.</p>
+    <p>To show one student in large type, with "At this pace" (spending per hour), click their name in the key list. Keys OpenRouter did not accept (deleted, disabled or mistyped) are greyed out and left out. Every ticked key is checked each time (one request per key). With a large class, choose a longer check interval if OpenRouter reports too many requests.</p>
+    <p>Keyboard on the board: <b>F</b> full screen, <b>P</b> percent/amount on the class chart, <b>G</b> students/teams on the class chart, <b>T</b> light/dark, <b>L</b> switches between English with dollars and Hebrew with shekels (the class count keeps running), <b>Esc</b> or <b>K</b> back to key list. The keys work with a Hebrew keyboard layout too.</p>
   </details>
 </section>
 
@@ -256,7 +245,7 @@
     <div id="rateNote"></div>
     <div class="controls">
       <button id="unitBtn" title="P"></button>
-      <button id="pauseBtn" title="Space"></button>
+      <button id="groupBtn" title="G"></button>
       <button id="langBtn" title="L" data-t="langBtn"></button>
       <button id="themeBtn" title="T" data-t="themeBtn"></button>
       <button id="fsBtn" title="F" data-t="fsBtn"></button>
@@ -275,28 +264,29 @@ const $ = id => document.getElementById(id);
 // entries: the loaded keys, [{id, index, name, secret, info, err}]. `info` is the key's latest
 // {usage, limit, limit_remaining, limit_reset} from OpenRouter; `err` is set instead if the check failed.
 // keysText: the text the keys were loaded from, kept so "Remember" can save it.
-let entries = [], keysText = '', loadSeq = 0, pollTimer = null, cycleTimer = null, pollSeconds = 5;
-// Board state while the board is showing:
-//   {mode:'single'|'cycle', ids, idx, track, startTime, okTime, paused, dwell}
+let entries = [], keysText = '', loadSeq = 0, pollTimer = null, pollSeconds = 5;
+// Board state while the board is showing: {mode:'single'|'chart', track, startTime, okTime}
 // track[id] = {entry, startUsage, lastUsage, lastChange, lastChangeTime, lastKey}
 let state = null;
-// Pseudo-ids in state.ids: "Entire Class" (every tracked key added together) and the class chart.
-const ALL = '__all__', CHART = '__chart__';
-// untickedNames: students left out of the chart, cycle and Entire Class, remembered by name (loaded in init).
-// chartUnit: 'pct' (share of limit used) or 'amt' (amount spent). chartDom: the chart's rows, built by buildChart.
-let untickedNames = new Set(), chartUnit = 'pct', chartDom = null;
-const cur = () => { const id = state.ids[state.idx]; return id === ALL ? classTracker() : state.track[id]; };
+// untickedNames: students left out of the chart, remembered by name (loaded in init).
+// chartUnit: 'pct' (share of limit used) or 'amt' (amount spent).
+// chartGroup: 'student' (one bar per student) or 'team' (one bar per team). openTeams: teams shown expanded.
+// chartDom: the chart's rows, built by buildChart.
+let untickedNames = new Set(), chartUnit = 'pct', chartGroup = 'student', openTeams = new Set(), chartDom = null;
+const firstTrack = () => Object.values(state.track)[0];
 const nameOf = e => e.name || t('keyNo', {n:e.index});
+// A team number is shown as "Team 3"; a team name as written.
+const teamOf = e => !e.team ? t('noTeam') : /^\d+$/.test(e.team) ? t('teamNo', {n:e.team}) : e.team;
+const hasTeams = list => list.some(e => e.team);
 
-// Builds a tracker-shaped view of the whole class. "Money left" is only meaningful
+// Adds trackers together (the whole class, or one team). "Money left" is only meaningful
 // when every key has a limit, so otherwise the limit fields are null and the board shows spend.
-function classTracker(){
-  const trs = Object.values(state.track);
+function sumTracker(trs){
   const sum = f => trs.reduce((a, tr) => a + (f(tr) || 0), 0);
   const latest = trs.filter(tr => tr.lastChangeTime != null).sort((a, b) => b.lastChangeTime - a.lastChangeTime)[0];
   const allLimited = trs.every(tr => tr.lastKey.limit != null && tr.lastKey.limit_remaining != null);
   const usage = sum(tr => tr.lastUsage);
-  return {isAll:true, startUsage:sum(tr => tr.startUsage), lastUsage:usage,
+  return {startUsage:sum(tr => tr.startUsage), lastUsage:usage,
           lastChange: latest ? latest.lastChange : null, lastChangeTime: latest ? latest.lastChangeTime : null,
           lastChangeBy: latest ? nameOf(latest.entry) : '',
           lastKey:{usage, limit: allLimited ? sum(tr => tr.lastKey.limit) : null,
@@ -324,43 +314,39 @@ const STR = {
     rateBad: 'Type a number of shekels for 1 dollar, for example 3.65.',
     needRate: 'Set the exchange rate above before starting.',
     keysLabel: '1. Load the students’ names and API keys',
-    keysHint: 'Paste the CSV (with a header row such as index,Student,key_name,secret_key) or click “Load CSV file…”. One key on its own works too. Do this before you turn on the projector.',
+    keysHint: 'Paste the CSV (with a header row such as index,Team,Student,key_name,secret_key; the Team column is optional) or click “Load CSV file…”. One key on its own works too. Do this before you turn on the projector.',
     remember: 'Remember these keys on this computer (leave unticked on shared or classroom computers)',
     loadBtn: 'Show keys',
     fileBtn: 'Load CSV file…',
     fileFail: 'Could not read that file.',
-    pickLabel: '2. Tick the students to include. Then show the class chart, click one student, or cycle through them.',
+    pickLabel: '2. Tick the students to include, then show the class chart. Or click one student to show only them.',
     tickAll: 'Tick all', tickNone: 'Untick all',
     noneTicked: 'Tick at least one student first.',
     chartBoxTitle: 'Class chart: every ticked student on one screen',
-    chartHint: 'The cohort’s total on the left, one bar per student on the right.',
+    chartHint: 'The cohort’s total on the left, one bar per student on the right. If the CSV has a Team column, the board can show one bar per team instead.',
     chartBtn: 'Show class chart',
     cohortSpent: 'Total spent by the cohort',
     cohortOf: v => 'of ' + v.limit + ' credit · ' + v.left + ' left',
     students: v => v.n === 1 ? '1 student' : v.n + ' students',
+    teams: v => v.n === 1 ? '1 team' : v.n + ' teams',
+    teamNo: v => 'Team ' + v.n, noTeam: 'No team',
+    showTeams: 'Show teams', showStudents: 'Show students',
     axisPct: 'Share of each student’s limit used',
     axisAmt: 'Amount each student has spent',
+    axisPctTeam: 'Share of each team’s limits used',
+    axisAmtTeam: 'Amount each team has spent',
     legend: 'Color: share of limit used', legendNoLimit: 'no limit',
     noLimitShort: 'no limit',
     showAmt: 'Show amounts', showPct: 'Show % of limit',
-    cycleLabel: 'Cycle through every ticked key',
-    dwellLabel: 'Show each key for',
-    cycleBtn: 'Start cycling',
-    entireClass: 'Entire Class',
-    includeAll: 'Include “Entire Class” (all keys added together) in the cycle',
-    allOnlyBtn: 'Show Entire Class only',
-    heroLeftAll: 'Money left for the entire class', heroSpentAll: 'Money the entire class has spent',
     noLimitAll: ' · not every key has a spending limit',
     atBy: v => v.plain + ' at ' + v.time + ' · ' + v.name,
-    position: v => 'key ' + v.i + ' of ' + v.n,
-    paused: 'paused', pause: 'Pause', resume: 'Resume',
     pollLabel: 'Check for new spending every',
     seconds: v => Number(v.n) === 1 ? '1 second' : v.n + ' seconds',
     needKeys: 'Paste the CSV (or one key) first, or click “Load CSV file…”.',
     badCsv: 'No API keys found. The CSV needs a column of keys (they start with sk-or-v1-) and a “Student” column with names.',
     loading: v => 'Checking ' + v.n + (v.n === 1 ? ' key' : ' keys') + ' with OpenRouter…',
     loaded: v => (v.n === 1 ? '1 key loaded' : v.n + ' keys loaded') + '. The last one is “' + v.last + '”.',
-    someFailed: v => ' ' + v.n + ' could not be checked: they are greyed out and left out of cycling.',
+    someFailed: v => ' ' + v.n + ' could not be checked: they are greyed out and left out.',
     noneAccepted: v => 'OpenRouter did not accept any of the keys (' + v.msg + '). Use the students’ API keys (sk-or-v1-…). A management key does not work here.',
     keyNo: v => 'Key ' + v.n,
     notAccepted: v => 'not accepted: ' + v.msg,
@@ -408,43 +394,39 @@ const STR = {
     rateBad: 'הקלידו כמה שקלים שווה דולר אחד, למשל 3.65.',
     needRate: 'קבעו שער חליפין למעלה לפני שמתחילים.',
     keysLabel: '1. טענו את שמות התלמידים ומפתחות ה-API',
-    keysHint: 'הדביקו את קובץ ה-CSV (עם שורת כותרת, למשל index,Student,key_name,secret_key) או לחצו על "טעינת קובץ CSV…". אפשר גם להדביק מפתח אחד. עשו זאת לפני שמדליקים את המקרן.',
+    keysHint: 'הדביקו את קובץ ה-CSV (עם שורת כותרת, למשל index,Team,Student,key_name,secret_key; עמודת Team לא חובה) או לחצו על "טעינת קובץ CSV…". אפשר גם להדביק מפתח אחד. עשו זאת לפני שמדליקים את המקרן.',
     remember: 'לזכור את המפתחות במחשב הזה (השאירו לא מסומן במחשב משותף או במחשב של הכיתה)',
     loadBtn: 'הצגת מפתחות',
     fileBtn: 'טעינת קובץ CSV…',
     fileFail: 'לא הצלחנו לקרוא את הקובץ.',
-    pickLabel: '2. סמנו את התלמידים שייכללו. אחר כך הציגו את תרשים הכיתה, לחצו על תלמיד אחד, או עברו ביניהם.',
+    pickLabel: '2. סמנו את התלמידים שייכללו, ואז הציגו את תרשים הכיתה. או לחצו על תלמיד אחד כדי להציג רק אותו.',
     tickAll: 'לסמן הכול', tickNone: 'לבטל את כל הסימונים',
     noneTicked: 'סמנו קודם לפחות תלמיד אחד.',
     chartBoxTitle: 'תרשים הכיתה: כל התלמידים המסומנים במסך אחד',
-    chartHint: 'הסכום של כל הקבוצה בצד אחד, ועמודה לכל תלמיד בצד השני.',
+    chartHint: 'הסכום של כל הקבוצה בצד אחד, ועמודה לכל תלמיד בצד השני. אם יש בקובץ ה-CSV עמודת Team, אפשר להציג עמודה לכל צוות במקום.',
     chartBtn: 'הצגת תרשים הכיתה',
     cohortSpent: 'סך ההוצאה של הקבוצה',
     cohortOf: v => 'מתוך ' + v.limit + ' קרדיט · נשארו ' + v.left,
     students: v => v.n === 1 ? 'תלמיד אחד' : v.n + ' תלמידים',
+    teams: v => v.n === 1 ? 'צוות אחד' : v.n + ' צוותים',
+    teamNo: v => 'צוות ' + v.n, noTeam: 'ללא צוות',
+    showTeams: 'הצגת צוותים', showStudents: 'הצגת תלמידים',
     axisPct: 'כמה מהמגבלה של כל תלמיד נוצל',
     axisAmt: 'כמה כסף הוציא כל תלמיד',
+    axisPctTeam: 'כמה מהמגבלות של כל צוות נוצל',
+    axisAmtTeam: 'כמה כסף הוציא כל צוות',
     legend: 'צבע: כמה מהמגבלה נוצל', legendNoLimit: 'ללא מגבלה',
     noLimitShort: 'ללא מגבלה',
     showAmt: 'הצגת סכומים', showPct: 'הצגת אחוז מהמגבלה',
-    cycleLabel: 'מעבר בין כל המפתחות המסומנים',
-    dwellLabel: 'להציג כל מפתח במשך',
-    cycleBtn: 'התחלת מעבר בין המפתחות',
-    entireClass: 'כל הכיתה',
-    includeAll: 'לכלול במעבר את "כל הכיתה" (כל המפתחות ביחד)',
-    allOnlyBtn: 'להציג רק את כל הכיתה',
-    heroLeftAll: 'כסף שנשאר לכל הכיתה', heroSpentAll: 'כסף שכל הכיתה הוציאה',
     noLimitAll: ' · לא לכל המפתחות יש מגבלת הוצאה',
     atBy: v => v.plain + ' בשעה ' + v.time + ' · ' + v.name,
-    position: v => 'מפתח ' + v.i + ' מתוך ' + v.n,
-    paused: 'מושהה', pause: 'השהיה', resume: 'המשך',
     pollLabel: 'לבדוק הוצאות חדשות כל',
     seconds: v => Number(v.n) === 1 ? 'שנייה אחת' : v.n + ' שניות',
     needKeys: 'הדביקו קודם את קובץ ה-CSV (או מפתח אחד), או לחצו על "טעינת קובץ CSV…".',
     badCsv: 'לא נמצאו מפתחות API. בקובץ ה-CSV צריכה להיות עמודה של מפתחות (מתחילים ב-sk-or-v1-) ועמודת "Student" עם שמות.',
     loading: v => (v.n === 1 ? 'בודקים מפתח אחד' : 'בודקים ' + v.n + ' מפתחות') + ' מול OpenRouter…',
     loaded: v => (v.n === 1 ? 'נטען מפתח אחד' : 'נטענו ' + v.n + ' מפתחות') + '. האחרון: "' + v.last + '".',
-    someFailed: v => ' ' + v.n + ' לא נבדקו בהצלחה: הם מוצגים באפור ולא נכללים במעבר.',
+    someFailed: v => ' ' + v.n + ' לא נבדקו בהצלחה: הם מוצגים באפור ולא נכללים.',
     noneAccepted: v => 'OpenRouter לא קיבל אף אחד מהמפתחות (' + v.msg + '). השתמשו במפתחות ה-API של התלמידים (sk-or-v1-…). מפתח ניהול לא עובד כאן.',
     keyNo: v => 'מפתח ' + v.n,
     notAccepted: v => 'לא התקבל: ' + v.msg,
@@ -519,6 +501,7 @@ function clock(d){ return d.toLocaleTimeString(locale(), {hour:'numeric',minute:
 //   1,Maya Cohen,Student 1,sk-or-v1-…
 // The key is the cell that starts with "sk-". The name comes from the "Student" column, or else a column
 // with "name" in its header; with no header row, from the first cell that is not a number or a key.
+// The team (optional) comes from a "Team" or "Group" column, or else column B if it holds only numbers.
 const KEY_PREFIX = /^sk-/;
 // Splits one CSV line on commas. A quoted cell may contain commas ("Cohen, Maya") and "" for a quote.
 function splitRow(line){
@@ -536,20 +519,30 @@ function splitRow(line){
   cells.push(cell.trim());
   return cells;
 }
-// Returns [{index, name, secret}] for every row that has a key; other rows are skipped.
+// Column B is the team only if every row has a number there.
+function teamColumn(head, body){
+  const named = head.findIndex(h => h.includes('team') || h.includes('group'));
+  if(named >= 0) return named;
+  const isB = body.length && body.every(r => /^\d+$/.test(r[1] || '') && !KEY_PREFIX.test(r[1]));
+  return head.length > 1 && isB && !/student|name|key/.test(head[1]) ? 1 : -1;
+}
+// Returns [{index, name, team, secret}] for every row that has a key; other rows are skipped.
 function parseKeyList(text){
   const rows = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()).map(splitRow);
   if(!rows.length) return [];
   const hasHeader = !rows[0].some(c => KEY_PREFIX.test(c));
   const head = hasHeader ? rows[0].map(h => h.toLowerCase()) : [];
-  const studentCol = head.findIndex(h => h.includes('student'));
-  const nameCol = studentCol >= 0 ? studentCol : head.findIndex(h => h.includes('name'));
+  const body = hasHeader ? rows.slice(1) : rows;
+  const teamCol = hasHeader ? teamColumn(head, body) : -1;
+  const studentCol = head.findIndex((h, i) => i !== teamCol && h.includes('student'));
+  const nameCol = studentCol >= 0 ? studentCol : head.findIndex((h, i) => i !== teamCol && h.includes('name'));
   const nameIn = (r, keyCol) => nameCol >= 0 && nameCol !== keyCol ? (r[nameCol] || '')
     : hasHeader ? '' : (r.find(c => c && !/^\d+$/.test(c) && !KEY_PREFIX.test(c)) || '');
-  return (hasHeader ? rows.slice(1) : rows)
+  return body
     .map(r => ({r, keyCol: r.findIndex(c => KEY_PREFIX.test(c))}))
     .filter(x => x.keyCol >= 0)
-    .map(({r, keyCol}, n) => ({index:String(n + 1), name:nameIn(r, keyCol), secret:r[keyCol]}));
+    .map(({r, keyCol}, n) => ({index:String(n + 1), name:nameIn(r, keyCol),
+                              team: teamCol >= 0 && teamCol !== keyCol ? (r[teamCol] || '') : '', secret:r[keyCol]}));
 }
 
 // ---- OpenRouter API ----
@@ -614,7 +607,7 @@ function applyLang(){
   root.lang = lang; root.dir = lang === 'he' ? 'rtl' : 'ltr';
   document.title = t('title');
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
-  [...$('pollSel').options, ...$('dwellSel').options].forEach(o => { o.textContent = t('seconds', {n:o.value}); });
+  [...$('pollSel').options].forEach(o => { o.textContent = t('seconds', {n:o.value}); });
   setRateMsg(rateMsgFor(), false);
   refreshAmounts();
 }
@@ -706,6 +699,7 @@ function renderKeyList(){
     const name = document.createElement('span');
     name.textContent = nameOf(e) + (e.info && nameOf(e) === lastName ? t('lastUsed') : '');
     pickBox.append(box, name);
+    if(e.team) pickBox.append(el('span', 'team', '· ' + teamOf(e)));
     const meta = document.createElement('span'); meta.className = 'meta';
     if(e.info){
       li.tabIndex = 0;
@@ -721,42 +715,25 @@ function renderKeyList(){
   });
 }
 
-function saveCycleChoices(){
-  store.set('cb_dwell', $('dwellSel').value);
-  store.set('cb_include_all', $('includeAll').checked ? '1' : '0');
-}
 // The ticked keys, or null (with a message) if none are ticked.
 function tickedOrSay(){
   const list = shownKeys();
   if(!list.length){ setMsg(t('noneTicked'), true); return null; }
   return list;
 }
-function startCycle(){
-  saveCycleChoices();
-  const list = tickedOrSay();
-  if(!list) return;
-  const order = list.map(e => e.id);
-  startBoard('cycle', list, $('includeAll').checked ? [ALL, ...order] : order);
-}
-function startEntireClass(){
-  saveCycleChoices();
-  const list = tickedOrSay();
-  if(list) startBoard('cycle', list, [ALL]);
-}
-// Opens on the unit used last; the first time, % of limit if every ticked key has a limit.
+// Opens on the unit and grouping used last; the first time, % of limit if every ticked key has a limit.
 function startChart(){
   const list = tickedOrSay();
   if(!list) return;
   const saved = store.get('cb_chart_unit');
   chartUnit = saved === 'pct' || saved === 'amt' ? saved : (list.every(e => e.info.limit != null) ? 'pct' : 'amt');
-  startBoard('chart', list, [CHART]);
+  chartGroup = store.get('cb_chart_group') === 'team' && hasTeams(list) ? 'team' : 'student';
+  startBoard('chart', list);
 }
 
 // ---- board ----
-// mode 'single': one key is checked each time.
-// mode 'cycle': every accepted key is checked each time (one request per key);
-// `order` lists what is shown in turn (key ids and/or ALL). Only one entry means no rotation.
-function startBoard(mode, list, order){
+// mode 'single': one key in large type. mode 'chart': every ticked key (one request per key each check).
+function startBoard(mode, list){
   if(!list.length) return;
   if(currency === 'ILS' && !(ilsPerUsd > 0)){ setMsg(t('needRate'), true); return; }
   pollSeconds = parseInt($('pollSel').value, 10) || 5;
@@ -767,47 +744,26 @@ function startBoard(mode, list, order){
     track[e.id] = {entry:e, startUsage:e.info.usage, lastUsage:e.info.usage,
                    lastChange:null, lastChangeTime:null, lastKey:e.info};
   });
-  state = {mode, ids:order || list.map(e => e.id), idx:0, track, startTime:now, okTime:now,
-           paused:false, dwell:parseInt($('dwellSel').value, 10) || 10};
+  state = {mode, track, startTime:now, okTime:now};
   const isChart = mode === 'chart';
   chartDom = null;   // renderChart builds the rows for this board
   $('chartView').hidden = !isChart; $('heroBox').hidden = isChart; $('tilesBox').hidden = isChart;
   $('board').classList.toggle('chartMode', isChart);
   $('unitBtn').hidden = !isChart;
+  $('groupBtn').hidden = !isChart || !hasTeams(list);
   $('setup').hidden = true; $('board').hidden = false;
-  $('pauseBtn').hidden = !rotates();
-  showKey(0); setLive();
+  const f = $('flash'); f.textContent = ''; f.classList.remove('show');
+  render(); setLive();
   clearInterval(pollTimer);
   pollTimer = setInterval(poll, pollSeconds*1000);
 }
 
 function stopBoard(){
   clearInterval(pollTimer); pollTimer = null;
-  clearInterval(cycleTimer); cycleTimer = null;
   state = null;
   if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
   $('board').hidden = true; $('setup').hidden = false;
   if(entries.length) refreshList();
-}
-
-// ---- cycling ----
-function showKey(idx){
-  const n = state.ids.length;
-  state.idx = ((idx % n) + n) % n;
-  const f = $('flash'); f.textContent = ''; f.classList.remove('show');
-  render();
-  if(state.mode === 'cycle') restartCycle();
-}
-const rotates = () => !!state && state.mode === 'cycle' && state.ids.length > 1;
-function restartCycle(){
-  clearInterval(cycleTimer); cycleTimer = null;
-  if(rotates() && !state.paused) cycleTimer = setInterval(() => showKey(state.idx + 1), state.dwell*1000);
-}
-function stepKey(d){ if(rotates()) showKey(state.idx + d); }
-function togglePause(){
-  if(!rotates()) return;
-  state.paused = !state.paused;
-  restartCycle(); render();
 }
 
 // ---- polling ----
@@ -830,16 +786,10 @@ async function poll(){
     return;
   }
   s.okTime = Date.now();
-  // Flash the spend that belongs to what is on screen: one key, or all keys for Entire Class.
-  const showing = s.ids[s.idx];
-  let shown = 0;
-  ok.forEach(({e, info}) => {
-    const d = applyUsage(s.track[e.id], info);
-    if(d > 0 && s.mode === 'chart') bumpRow(e.id, d);
-    if(showing === ALL || showing === e.id) shown += d;
-  });
+  const spent = ok.map(({e, info}) => ({e, d:applyUsage(s.track[e.id], info)})).filter(x => x.d > 0);
   render(); setLive();
-  if(shown > 0) showFlash(shown);
+  if(s.mode === 'chart') bumpRows(spent);
+  else if(spent.length) showFlash(spent[0].d);
 }
 
 // Updates one key's tracker; returns the new spend (0 if none).
@@ -867,26 +817,25 @@ function render(){
     : currency === 'ILS' ? t('noRate') : '';
 }
 
-// One key, or Entire Class, in large type.
+// One key in large type.
 function renderKey(){
-  const tr = cur(), k = tr.lastKey;
+  const tr = firstTrack(), k = tr.lastKey;
   const usage = k.usage || 0;
   const hasLimit = k.limit != null && k.limit_remaining != null;
-  $('keyName').textContent = tr.isAll ? t('entireClass') : nameOf(tr.entry);
-  $('posLine').textContent = rotates() ? t('position', {i:state.idx + 1, n:state.ids.length}) + (state.paused ? ' · ' + t('paused') : '') : '';
-  $('pauseBtn').textContent = state.paused ? t('resume') : t('pause');
+  $('keyName').textContent = nameOf(tr.entry);
+  $('posLine').textContent = tr.entry.team ? teamOf(tr.entry) : '';
   if(hasLimit){
     const reset = k.limit_reset ? t('resets', {when:(RESET[lang][k.limit_reset] || k.limit_reset)}) : '';
-    $('heroLabel').textContent = t(tr.isAll ? 'heroLeftAll' : 'heroLeft');
+    $('heroLabel').textContent = t('heroLeft');
     $('heroValue').textContent = money(k.limit_remaining);
     $('heroPlain').textContent = t('ofLimit', {limit:money(k.limit), spent:money(usage)}) + reset;
     const pct = k.limit ? 100*k.limit_remaining/k.limit : 0;
     $('bar').style.width = Math.max(0, Math.min(100, Math.round(pct*10)/10)) + '%';
     $('barWrap').hidden = false;
   }else{
-    $('heroLabel').textContent = t(tr.isAll ? 'heroSpentAll' : 'heroSpent');
+    $('heroLabel').textContent = t('heroSpent');
     $('heroValue').textContent = money(usage);
-    $('heroPlain').textContent = plain(usage) + t(tr.isAll ? 'noLimitAll' : 'noLimit');
+    $('heroPlain').textContent = plain(usage) + t('noLimit');
     $('barWrap').hidden = true;
   }
   renderTiles(tr);
@@ -923,44 +872,85 @@ function el(tag, cls, text){
   if(text != null) n.textContent = text;
   return n;
 }
-// One row per student (name, bar, value) and an axis row. Rebuilt when the language changes,
+// The chart's rows. Students: one row per ticked student. Teams: one row per team that has at least
+// one ticked student, adding up its students, followed by those students if the team is open.
+// Each row: {key, kind:'student'|'team'|'member', label, tr, team}. `tr` is a tracker (or a sum of them).
+function teamGroups(){
+  const groups = new Map();
+  Object.values(state.track).forEach(tr => {
+    const k = tr.entry.team || '';
+    groups.set(k, [...(groups.get(k) || []), tr]);
+  });
+  // Team numbers in order, then team names, then keys with no team.
+  const rank = k => k === '' ? [2, 0, ''] : /^\d+$/.test(k) ? [0, Number(k), ''] : [1, 0, k];
+  return [...groups.entries()].sort(([a], [b]) => {
+    const ra = rank(a), rb = rank(b);
+    return ra[0] - rb[0] || ra[1] - rb[1] || ra[2].localeCompare(rb[2]);
+  });
+}
+function chartItems(){
+  const student = kind => tr => ({key:tr.entry.id, kind, label:nameOf(tr.entry), tr});
+  if(chartGroup !== 'team') return Object.values(state.track).map(student('student'));
+  return teamGroups().flatMap(([team, trs]) => [
+    {key:'team:' + team, kind:'team', label:teamOf(trs[0].entry), tr:sumTracker(trs), team},
+    ...(openTeams.has(team) ? trs.map(student('member')) : [])
+  ]);
+}
+// A team's name is a button with a disclosure triangle that shows or hides its students.
+function nameCell(item){
+  if(item.kind !== 'team') return el('div', 'cName' + (item.kind === 'member' ? ' member' : ''), item.label);
+  const cell = el('div', 'cName'), btn = el('button', 'cToggle');
+  btn.type = 'button';
+  btn.dataset.team = item.team;
+  btn.setAttribute('aria-expanded', String(openTeams.has(item.team)));
+  btn.append(el('span', 'tri', '▸'), el('span', null, item.label));
+  btn.onclick = () => toggleTeam(item.team);
+  cell.append(btn);
+  return cell;
+}
+// One row per item (name, bar, value) and an axis row. Rebuilt when the rows or the language change,
 // because unnamed keys are labelled "Key 3" in the board's language.
-function buildChart(){
-  const box = $('chartRows'), trs = Object.values(state.track), rows = {};
+function buildChart(items, sig){
+  const box = $('chartRows'), rows = {};
   box.textContent = '';
-  box.style.gridTemplateRows = 'repeat(' + trs.length + ', minmax(0, 72px)) auto';
-  trs.forEach(tr => {
+  box.style.gridTemplateRows = 'repeat(' + items.length + ', minmax(0, 72px)) auto';
+  items.forEach(item => {
     const track = el('div', 'cTrack'), bar = el('div', 'cBar');
     TICKS.slice(1).forEach(p => { const g = el('div', 'cGrid'); g.style.insetInlineStart = (p*100) + '%'; track.append(g); });
     track.append(bar);
     const val = el('div', 'cVal'), v = el('span'), plus = el('span', 'cPlus');
     val.append(v, plus);
-    box.append(el('div', 'cName', nameOf(tr.entry)), track, val);
-    rows[tr.entry.id] = {bar, v, plus};
+    box.append(nameCell(item), track, val);
+    rows[item.key] = {bar, v, plus};
   });
   const axis = el('div', 'cAxis');
   const ticks = TICKS.map(p => { const n = el('span', 'cTick'); n.style.insetInlineStart = (p*100) + '%'; axis.append(n); return n; });
   box.append(el('div'), axis, el('div'));
-  chartDom = {lang, rows, ticks};
+  chartDom = {sig, rows, ticks};
 }
 function renderChart(){
-  if(!chartDom || chartDom.lang !== lang) buildChart();
-  const trs = Object.values(state.track), isPct = chartUnit === 'pct';
-  const scale = isPct ? 1 : niceMax(Math.max(...trs.map(tr => tr.lastUsage)));
-  trs.forEach(tr => {
-    const r = chartDom.rows[tr.entry.id], p = pctUsed(tr.lastKey);
-    const len = isPct ? (p || 0) : tr.lastUsage / scale;
+  const items = chartItems(), isPct = chartUnit === 'pct', isTeam = chartGroup === 'team';
+  const sig = [lang, ...items.map(i => i.key)].join('|');
+  if(!chartDom || chartDom.sig !== sig) buildChart(items, sig);
+  const scale = isPct ? 1 : niceMax(Math.max(...items.map(i => i.tr.lastUsage)));
+  items.forEach(item => {
+    const r = chartDom.rows[item.key], p = pctUsed(item.tr.lastKey);
+    const len = isPct ? (p || 0) : item.tr.lastUsage / scale;
     r.bar.style.width = (Math.max(0, Math.min(1, len))*100).toFixed(1) + '%';
     r.bar.style.backgroundColor = p == null ? 'var(--accent)' : 'hsl(' + hueFor(p) + ' 75% var(--heatL))';
-    r.v.textContent = isPct ? pctText(p) : money(tr.lastUsage);
+    // A team whose keys are not all limited has no share to show, so it shows its amount.
+    r.v.textContent = !isPct ? money(item.tr.lastUsage)
+      : p == null && item.kind === 'team' ? money(item.tr.lastUsage) : pctText(p);
   });
   chartDom.ticks.forEach((n, i) => {
     n.textContent = isPct ? Math.round(TICKS[i]*100) + '%' : money(TICKS[i]*scale, tickDigits(scale));
   });
-  $('cAxisTitle').textContent = t(isPct ? 'axisPct' : 'axisAmt');
+  $('cAxisTitle').textContent = t((isPct ? 'axisPct' : 'axisAmt') + (isTeam ? 'Team' : ''));
   $('unitBtn').textContent = t(isPct ? 'showAmt' : 'showPct');
-  $('posLine').textContent = t('students', {n:trs.length});
-  renderLegend(trs.some(tr => pctUsed(tr.lastKey) == null));
+  $('groupBtn').textContent = t(isTeam ? 'showStudents' : 'showTeams');
+  const nStudents = t('students', {n:Object.keys(state.track).length});
+  $('posLine').textContent = isTeam ? t('teams', {n:items.filter(i => i.kind === 'team').length}) + ' · ' + nStudents : nStudents;
+  renderLegend(items.some(i => pctUsed(i.tr.lastKey) == null));
   renderCohort();
 }
 function renderLegend(hasNoLimit){
@@ -971,7 +961,7 @@ function renderLegend(hasNoLimit){
 }
 // Left side: what the ticked students have spent in total, this class, and most recently.
 function renderCohort(){
-  const c = classTracker(), k = c.lastKey, cls = c.lastUsage - c.startUsage;
+  const c = sumTracker(Object.values(state.track)), k = c.lastKey, cls = c.lastUsage - c.startUsage;
   $('cTotal').textContent = money(c.lastUsage, c.lastUsage >= 1 ? 2 : null);   // $9.76, not $9.7600; small amounts keep 4 decimals
   $('cTotalSub').textContent = k.limit != null
     ? t('cohortOf', {limit:money(k.limit, 2), left:money(k.limit_remaining, 2)})
@@ -986,12 +976,32 @@ function renderCohort(){
     $('cLastSub').textContent = t('waiting');
   }
 }
-// Shows a student's new spending next to their bar for a moment.
-function bumpRow(id, d){
-  const r = chartDom && chartDom.rows[id];
-  if(!r) return;
-  r.plus.textContent = money(d, null, true);
-  r.plus.classList.remove('show'); void r.plus.offsetWidth; r.plus.classList.add('show');
+// Shows new spending next to the bars for a moment: the student's row, and their team's row.
+function bumpRows(spent){
+  const byRow = new Map();
+  const add = (key, d) => byRow.set(key, (byRow.get(key) || 0) + d);
+  spent.forEach(({e, d}) => { add(e.id, d); add('team:' + (e.team || ''), d); });
+  byRow.forEach((d, key) => {
+    const r = chartDom && chartDom.rows[key];
+    if(!r) return;
+    r.plus.textContent = money(d, null, true);
+    r.plus.classList.remove('show'); void r.plus.offsetWidth; r.plus.classList.add('show');
+  });
+}
+function toggleTeam(team){
+  const next = new Set(openTeams);
+  if(next.has(team)) next.delete(team); else next.add(team);
+  openTeams = next;
+  render();
+  // The rows were rebuilt: keep keyboard focus on the same team.
+  const btn = [...document.querySelectorAll('.cToggle')].find(b => b.dataset.team === team);
+  if(btn) btn.focus();
+}
+function toggleGroup(){
+  if(!state || state.mode !== 'chart' || $('groupBtn').hidden) return;
+  chartGroup = chartGroup === 'team' ? 'student' : 'team';
+  store.set('cb_chart_group', chartGroup);
+  render();
 }
 function toggleUnit(){
   if(!state || state.mode !== 'chart') return;
@@ -1053,9 +1063,7 @@ $('rateBtn').onclick = fetchRate;
 $('themeBtn').onclick = toggleTheme;
 $('fsBtn').onclick = toggleFullscreen;
 $('backBtn').onclick = stopBoard;
-$('cycleBtn').onclick = startCycle;
-$('allBtn').onclick = startEntireClass;
-$('pauseBtn').onclick = togglePause;
+$('groupBtn').onclick = toggleGroup;
 $('chartBtn').onclick = startChart;
 $('unitBtn').onclick = toggleUnit;
 $('tickAllBtn').onclick = () => tickAll(true);
@@ -1063,16 +1071,9 @@ $('tickNoneBtn').onclick = () => tickAll(false);
 // Match physical keys (e.code) so shortcuts also work with a Hebrew keyboard layout.
 document.addEventListener('keydown', e => {
   if($('board').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if(e.code === 'Space'){
-    // Stop Space from also "clicking" a focused board button.
-    e.preventDefault();
-    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    togglePause();
-  }
-  // "Next" follows reading direction: → in English, ← in Hebrew.
-  else if(e.key === 'ArrowRight' || e.key === 'ArrowLeft') stepKey((e.key === 'ArrowRight') !== (lang === 'he') ? 1 : -1);
-  else if(e.code === 'KeyF') toggleFullscreen();
+  if(e.code === 'KeyF') toggleFullscreen();
   else if(e.code === 'KeyP') toggleUnit();
+  else if(e.code === 'KeyG') toggleGroup();
   else if(e.code === 'KeyT') toggleTheme();
   else if(e.code === 'KeyL') toggleBoardLang();
   else if(e.code === 'KeyK') stopBoard();
@@ -1082,15 +1083,14 @@ document.addEventListener('keydown', e => {
 // ---- init ----
 (function init(){
   // Earlier versions could save a management key; it no longer works here, so delete it.
-  ['cb_mgmt', 'cb_hash', 'cb_cycle_ws'].forEach(k => store.set(k, null));
+  // Cycling was removed too; drop its saved choices.
+  ['cb_mgmt', 'cb_hash', 'cb_cycle_ws', 'cb_dwell', 'cb_include_all'].forEach(k => store.set(k, null));
   document.documentElement.dataset.theme = store.get('cb_theme') === 'dark' ? 'dark' : 'light';
   lang = store.get('cb_lang') === 'he' ? 'he' : 'en';
   $('langSel').value = lang;
   const r = parseFloat(store.get('cb_rate'));
   if(r > 0 && r < MAX_ILS_PER_USD){ ilsPerUsd = r; rateSrc = store.get('cb_rate_src') || ''; $('rate').value = r; }
   const p = store.get('cb_poll'); if(p && $('pollSel').querySelector('option[value="'+p+'"]')) $('pollSel').value = p;
-  const dw = store.get('cb_dwell'); if(dw && $('dwellSel').querySelector('option[value="'+dw+'"]')) $('dwellSel').value = dw;
-  if(store.get('cb_include_all') === '0') $('includeAll').checked = false;
   untickedNames = readUnticked();
   applyLang();
   const c = store.get('cb_cur') === 'ILS' ? 'ILS' : 'USD';
